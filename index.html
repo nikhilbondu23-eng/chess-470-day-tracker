@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>470-Day Chess Tracker</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#edf2fa;font:15px system-ui}main{max-width:1100px;margin:auto;padding:28px 18px}h1{margin:0 0 8px;font-size:34px}.muted{color:#a8b5c8}.summary,.stage,.calendar,.detail{background:#1a273a;border:1px solid #34445c;border-radius:14px;padding:16px}.summary{margin:20px 0}.big{font-size:42px;font-weight:800}.stages{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.stage b{font-size:22px}.layout{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;margin-top:14px}.calhead{display:flex;justify-content:space-between;align-items:center}.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.weekday{text-align:center;color:#a8b5c8;font-size:11px;padding:8px}.day{min-height:75px;background:#24344a;border:1px solid #40516a;border-radius:8px;color:white;text-align:left;padding:6px;cursor:pointer}.day small{display:block;color:#c4d0df;font-size:10px;margin-top:8px}.day.done{background:#145344;border-color:#39a987}.day.today{outline:2px solid #e6b95f}.day.blank{visibility:hidden}.btn{background:#34445c;color:white;border:0;border-radius:8px;padding:9px 13px;cursor:pointer}.check{display:block;padding:14px;background:#26364c;border-radius:9px;margin-top:20px}.check input{width:18px;height:18px}footer{margin-top:20px;color:#a8b5c8;font-size:12px}@media(max-width:800px){.stages{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}}@media(max-width:480px){.day{min-height:62px;padding:4px}.day small{font-size:9px}}
+</style>
+<main>
+<div class="muted">THE 470-DAY CHALLENGE</div><h1>Chess Endurance Tracker</h1><div class="muted">3+0 Superblitz → Transition Buffer → 10+0 Rapid</div>
+<section class="summary"><div class="muted">Scheduled training hours remaining</div><div class="big" id="left">—</div><div id="progress">0 / 470 days completed</div><progress id="bar" max="470" value="0" style="width:100%;height:12px"></progress></section>
+<section class="stages" id="stages"></section>
+<section class="layout"><div class="calendar"><div class="calhead"><h2 id="month"></h2><div><button class="btn" id="prev">‹</button> <button class="btn" id="next">›</button></div></div><div class="grid" id="days"></div></div>
+<aside class="detail" id="detail">Choose a day on the calendar.</aside></section>
+<p><button class="btn" id="export">Export progress backup</button> <label class="btn">Import backup <input type="file" id="import" accept="application/json"></label></p>
+<footer>Progress is saved in this browser on this device. Export a backup regularly to preserve it or move it to another browser.</footer>
+</main>
+<script>
+(()=>{const start=new Date(Date.UTC(2026,11,14)),key='chess470Tracker_v2';
+const phases=[['3+0 Build-Up',196,833],['100-Day 3+0',100,800],['Transition Buffer',14,0],['10+0 Build-Up',60,405],['100-Day 10+0',100,800]];
+let saved={done:{1:true}};try{saved=JSON.parse(localStorage.getItem(key))||saved}catch(e){}
+let view=new Date(),selected=1;
+function day(n){let p=n<=196?0:n<=296?1:n<=310?2:n<=370?3:4,mins=p===0?60+30*Math.floor((n-1)/14):p===1||p===4?480:p===3?360+30*Math.floor((n-311)/15):0;return {p,mins,date:new Date(start.getTime()+(n-1)*86400000)}}
+function fmt(m){return m?Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':''):'Recovery'}
+function save(){localStorage.setItem(key,JSON.stringify(saved));render()}
+function render(){let count=0,left=0,done=0,per=phases.map(()=>0),pd=phases.map(()=>0);for(let n=1;n<=470;n++){let x=day(n);if(saved.done[n]){count++;done+=x.mins;pd[x.p]+=x.mins}else{left+=x.mins;per[x.p]+=x.mins}}
+document.getElementById('left').textContent=(left/60).toLocaleString()+' hours';document.getElementById('progress').textContent=count+' / 470 days completed · '+(count/470*100).toFixed(1)+'%';document.getElementById('bar').value=count;
+document.getElementById('stages').innerHTML=phases.map((p,i)=>'<article class="stage"><div class="muted">STAGE '+(i+1)+' · '+p[1]+' DAYS</div><h3>'+p[0]+'</h3><b>'+(per[i]/60).toLocaleString()+'h</b><div class="muted">of '+p[2]+'h remaining</div></article>').join('');
+let y=view.getFullYear(),m=view.getMonth(),first=new Date(Date.UTC(y,m,1)),last=new Date(Date.UTC(y,m+1,0));document.getElementById('month').textContent=first.toLocaleDateString(undefined,{month:'long',year:'numeric',timeZone:'UTC'});
+let html=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(s=>'<div class="weekday">'+s+'</div>').join(''),offset=(first.getUTCDay()+6)%7;for(let i=0;i<offset;i++)html+='<div class="day blank"></div>';
+for(let d=1;d<=last.getUTCDate();d++){let dt=new Date(Date.UTC(y,m,d)),n=Math.round((dt-start)/86400000)+1;if(n<1||n>470){html+='<div class="day">'+d+'</div>';continue}let x=day(n),today=new Date();let isToday=dt.getUTCFullYear()===today.getFullYear()&&dt.getUTCMonth()===today.getMonth()&&dt.getUTCDate()===today.getDate();html+='<button class="day '+(saved.done[n]?'done ':'')+(isToday?'today':'')+'" data-n="'+n+'">'+d+'<small>'+fmt(x.mins)+'</small></button>'}
+document.getElementById('days').innerHTML=html;document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{selected=+b.dataset.n;detail()});detail()}
+function detail(){let x=day(selected),p=phases[x.p];document.getElementById('detail').innerHTML='<h2>Day '+selected+'</h2><div class="muted">'+x.date.toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'UTC'})+'</div><p><b>Stage '+(x.p+1)+': '+p[0]+'</b></p><div class="big">'+fmt(x.mins)+'</div><label class="check"><input type="checkbox" id="complete" '+(saved.done[selected]?'checked':'')+'> Mark this day completed</label><p class="muted">Checking this day removes its scheduled hours from the remaining total.</p>';document.getElementById('complete').onchange=e=>{if(e.target.checked)saved.done[selected]=true;else delete saved.done[selected];save()}}
+document.getElementById('prev').onclick=()=>{view.setMonth(view.getMonth()-1);render()};document.getElementById('next').onclick=()=>{view.setMonth(view.getMonth()+1);render()};
+document.getElementById('export').onclick=()=>{let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(saved)],{type:'application/json'}));a.href=u;a.download='chess-470-progress.json';a.click();URL.revokeObjectURL(u)};
+document.getElementById('import').onchange=async e=>{try{let v=JSON.parse(await e.target.files[0].text());if(!v.done)throw 0;saved=v;save()}catch(err){alert('Invalid backup file')}};
+render()})();
+</script>
