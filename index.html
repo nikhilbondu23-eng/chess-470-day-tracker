@@ -1,36 +1,95 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>470-Day Chess Tracker</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#101827;color:#edf2fa;font:15px system-ui}main{max-width:1100px;margin:auto;padding:28px 18px}h1{margin:0 0 8px;font-size:34px}.muted{color:#a8b5c8}.summary,.stage,.calendar,.detail{background:#1a273a;border:1px solid #34445c;border-radius:14px;padding:16px}.summary{margin:20px 0}.big{font-size:42px;font-weight:800}.stages{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.stage b{font-size:22px}.layout{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;margin-top:14px}.calhead{display:flex;justify-content:space-between;align-items:center}.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.weekday{text-align:center;color:#a8b5c8;font-size:11px;padding:8px}.day{min-height:75px;background:#24344a;border:1px solid #40516a;border-radius:8px;color:white;text-align:left;padding:6px;cursor:pointer}.day small{display:block;color:#c4d0df;font-size:10px;margin-top:8px}.day.done{background:#145344;border-color:#39a987}.day.today{outline:2px solid #e6b95f}.day.blank{visibility:hidden}.btn{background:#34445c;color:white;border:0;border-radius:8px;padding:9px 13px;cursor:pointer}.check{display:block;padding:14px;background:#26364c;border-radius:9px;margin-top:20px}.check input{width:18px;height:18px}footer{margin-top:20px;color:#a8b5c8;font-size:12px}@media(max-width:800px){.stages{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}}@media(max-width:480px){.day{min-height:62px;padding:4px}.day small{font-size:9px}}
+:root{color-scheme:dark;--bg:#0d1726;--panel:#17263a;--panel2:#20334b;--line:#344a65;--text:#edf3fb;--muted:#aab9cc;--accent:#e5b85c;--green:#42b991;--red:#e47d7d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}main{max-width:1120px;margin:auto;padding:30px 18px 50px}.eyebrow{letter-spacing:.13em;font-size:11px;color:var(--accent);font-weight:750}h1{font-size:clamp(29px,5vw,42px);line-height:1.1;margin:8px 0}.sub,.muted{color:var(--muted)}.top{display:flex;justify-content:space-between;gap:18px;align-items:flex-end;flex-wrap:wrap}.top p{margin:8px 0 0}.pill{border:1px solid var(--line);border-radius:999px;padding:7px 12px;color:var(--muted);font-size:12px}.panel,.stage{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px}.overview{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px;margin:22px 0}.metric strong{display:block;font-size:clamp(25px,4vw,36px);line-height:1.2;margin:6px 0}.metric small{color:var(--muted)}.bar{height:8px;background:#30445d;border-radius:99px;overflow:hidden;margin-top:12px}.bar span{display:block;height:100%;background:var(--green);width:0}.stages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.stage{display:flex;flex-direction:column;gap:8px}.stage .name{font-weight:700;min-height:44px}.stage .remain{font-size:28px;font-weight:800}.stage .unit{font-size:12px;color:var(--muted)}.stage .hours{font-size:12px;color:var(--muted);margin-top:auto}.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:9px 12px;border-radius:9px;font-weight:650;cursor:pointer}.btn:hover{filter:brightness(1.15)}.btn.primary{background:var(--accent);border-color:var(--accent);color:#18202c}.btn:disabled{opacity:.4;cursor:not-allowed}.section-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin:26px 0 10px}.section-head h2{margin:0;font-size:20px}.restbox{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}.restcount{font-size:32px;font-weight:850}.rest-note{max-width:680px;color:var(--muted);font-size:13px}.columns{display:grid;grid-template-columns:1.15fr .85fr;gap:12px;margin-top:18px}.history{max-height:590px;overflow:auto}.entry{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.entry:last-child{border-bottom:0}.entry-title{font-weight:700}.entry-meta{font-size:12px;color:var(--muted)}.undo{white-space:nowrap;color:#ffd4d4;border-color:#744b56;background:#3b2732;padding:7px 10px;font-size:12px}.empty{color:var(--muted);padding:20px 0}.backup{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.fine{font-size:12px;color:var(--muted);margin-top:20px}dialog{background:#17263a;color:var(--text);border:1px solid #526984;border-radius:16px;max-width:420px;width:calc(100% - 32px);padding:22px;box-shadow:0 20px 70px #0009}dialog::backdrop{background:#050a12c9}dialog h3{margin:0 0 8px}dialog p{color:var(--muted)}.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}input[type=date]{background:#0d1726;color:var(--text);border:1px solid var(--line);padding:9px;border-radius:8px;font:inherit}.date-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}@media(max-width:850px){.stages{grid-template-columns:repeat(2,minmax(0,1fr))}.overview{grid-template-columns:1fr 1fr}.columns{grid-template-columns:1fr}}@media(max-width:480px){main{padding:22px 12px}.stages{grid-template-columns:1fr 1fr}.stage{padding:13px}.stage .remain{font-size:24px}.overview{grid-template-columns:1fr 1fr}.overview .metric:first-child{grid-column:1/-1}}
 </style>
-<main>
-<div class="muted">THE 470-DAY CHALLENGE</div><h1>Chess Endurance Tracker</h1><div class="muted">3+0 Superblitz → Transition Buffer → 10+0 Rapid</div>
-<section class="summary"><div class="muted">Scheduled training hours remaining</div><div class="big" id="left">—</div><div id="progress">0 / 470 days completed</div><progress id="bar" max="470" value="0" style="width:100%;height:12px"></progress></section>
-<section class="stages" id="stages"></section>
-<section class="layout"><div class="calendar"><div class="calhead"><h2 id="month"></h2><div><button class="btn" id="prev">‹</button> <button class="btn" id="next">›</button></div></div><div class="grid" id="days"></div></div>
-<aside class="detail" id="detail">Choose a day on the calendar.</aside></section>
-<p><button class="btn" id="export">Export progress backup</button> <label class="btn">Import backup <input type="file" id="import" accept="application/json"></label></p>
-<footer>Progress is saved in this browser on this device. Export a backup regularly to preserve it or move it to another browser.</footer>
+</head>
+<body><main>
+<header class="top"><div><div class="eyebrow">THE 470-DAY CHALLENGE</div><h1>Chess Training Tracker</h1><p class="sub">Five independent stage countdowns. Log a day when you complete it; no make-up debt.</p></div><div class="pill">Programme: 14 Dec 2026 – 27 Mar 2028</div></header>
+<section class="overview">
+<div class="panel metric"><div class="muted">Scheduled training hours remaining</div><strong id="hoursTotal">2,838h</strong><small id="daysTotal">470 programme days remaining</small><div class="bar"><span id="progressBar"></span></div></div>
+<div class="panel metric"><div class="muted">Programme days logged</div><strong id="loggedTotal">0 / 470</strong><small id="progressPct">0% complete</small></div>
+<div class="panel metric"><div class="muted">Discretionary rest days left</div><strong id="restMetric">30 / 31</strong><small>One rest day already recorded</small></div>
+</section>
+<div class="section-head"><h2>Stage countdowns</h2><span class="muted">Select “Log one day” after completing that stage day.</span></div>
+<section class="stages" id="stageCards"></section>
+<div class="section-head"><h2>Discretionary rest days</h2><span class="muted">Separate from the 470 programme days</span></div>
+<section class="panel restbox"><div><div class="muted">Allowance remaining</div><div class="restcount" id="restCount">30 of 31</div><div class="bar" style="max-width:300px"><span id="restBar"></span></div></div><div class="rest-note" id="restMessage">Rest days are available during build-up stages and the buffer, but not as ordinary discretionary days during either 100-day challenge. Genuine illness, injury or emergencies always take priority over the tracker.</div><div><div class="date-row"><label for="restDate" class="muted">Date used</label><input type="date" id="restDate"></div><button class="btn primary" id="logRest" style="margin-top:9px">Log a rest day</button></div></section>
+<div class="columns">
+<section class="panel"><div class="section-head" style="margin:0 0 6px"><h2>Activity history</h2><span class="muted" id="historyCount">1 entry</span></div><div class="muted" style="font-size:12px">Undo any individual entry. Removing a programme entry restores that exact scheduled day and its hours.</div><div class="history" id="history"></div></section>
+<section class="panel"><h2 style="margin:0 0 8px">How this tracker works</h2><ul class="muted" style="padding-left:19px;margin-top:8px"><li>Each stage has its own countdown. Logging subtracts exactly one day from that stage.</li><li>Stage days are assigned in sequence within that stage, so build-up hours are deducted correctly.</li><li>Rest days use a separate allowance and never subtract a programme day.</li><li>The two 100-day challenges do not permit ordinary discretionary rest-day logging.</li><li>There is no catch-up requirement. Resume the plan without accumulating training debt.</li></ul><div class="backup"><button class="btn" id="exportBtn">Export backup</button><label class="btn" for="importFile">Import backup</label><input id="importFile" type="file" accept="application/json" hidden></div><div class="fine" id="savedStatus">Progress saves automatically in this browser.</div></section>
+</div>
+<p class="fine">Your progress is stored locally in this browser, not in the GitHub repository. Export a backup periodically, especially before changing devices or browsers.</p>
 </main>
+<dialog id="confirmDialog"><h3 id="dialogTitle">Confirm log</h3><p id="dialogText"></p><div class="actions"><button class="btn" id="cancelDialog">Cancel</button><button class="btn primary" id="confirmDialogBtn">Confirm</button></div></dialog>
+<dialog id="undoDialog"><h3>Undo this entry?</h3><p id="undoText"></p><div class="actions"><button class="btn" id="cancelUndo">Keep entry</button><button class="btn primary" id="confirmUndo">Undo entry</button></div></dialog>
 <script>
-(()=>{const start=new Date(Date.UTC(2026,11,14)),key='chess470Tracker_v2';
-const phases=[['3+0 Build-Up',196,833],['100-Day 3+0',100,800],['Transition Buffer',14,0],['10+0 Build-Up',60,405],['100-Day 10+0',100,800]];
-let saved={done:{1:true}};try{saved=JSON.parse(localStorage.getItem(key))||saved}catch(e){}
-let view=new Date(),selected=1;
-function day(n){let p=n<=196?0:n<=296?1:n<=310?2:n<=370?3:4,mins=p===0?60+30*Math.floor((n-1)/14):p===1||p===4?480:p===3?360+30*Math.floor((n-311)/15):0;return {p,mins,date:new Date(start.getTime()+(n-1)*86400000)}}
-function fmt(m){return m?Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':''):'Recovery'}
-function save(){localStorage.setItem(key,JSON.stringify(saved));render()}
-function render(){let count=0,left=0,done=0,per=phases.map(()=>0),pd=phases.map(()=>0);for(let n=1;n<=470;n++){let x=day(n);if(saved.done[n]){count++;done+=x.mins;pd[x.p]+=x.mins}else{left+=x.mins;per[x.p]+=x.mins}}
-document.getElementById('left').textContent=(left/60).toLocaleString()+' hours';document.getElementById('progress').textContent=count+' / 470 days completed · '+(count/470*100).toFixed(1)+'%';document.getElementById('bar').value=count;
-document.getElementById('stages').innerHTML=phases.map((p,i)=>'<article class="stage"><div class="muted">STAGE '+(i+1)+' · '+p[1]+' DAYS</div><h3>'+p[0]+'</h3><b>'+(per[i]/60).toLocaleString()+'h</b><div class="muted">of '+p[2]+'h remaining</div></article>').join('');
-let y=view.getFullYear(),m=view.getMonth(),first=new Date(Date.UTC(y,m,1)),last=new Date(Date.UTC(y,m+1,0));document.getElementById('month').textContent=first.toLocaleDateString(undefined,{month:'long',year:'numeric',timeZone:'UTC'});
-let html=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(s=>'<div class="weekday">'+s+'</div>').join(''),offset=(first.getUTCDay()+6)%7;for(let i=0;i<offset;i++)html+='<div class="day blank"></div>';
-for(let d=1;d<=last.getUTCDate();d++){let dt=new Date(Date.UTC(y,m,d)),n=Math.round((dt-start)/86400000)+1;if(n<1||n>470){html+='<div class="day">'+d+'</div>';continue}let x=day(n),today=new Date();let isToday=dt.getUTCFullYear()===today.getFullYear()&&dt.getUTCMonth()===today.getMonth()&&dt.getUTCDate()===today.getDate();html+='<button class="day '+(saved.done[n]?'done ':'')+(isToday?'today':'')+'" data-n="'+n+'">'+d+'<small>'+fmt(x.mins)+'</small></button>'}
-document.getElementById('days').innerHTML=html;document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{selected=+b.dataset.n;detail()});detail()}
-function detail(){let x=day(selected),p=phases[x.p];document.getElementById('detail').innerHTML='<h2>Day '+selected+'</h2><div class="muted">'+x.date.toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'UTC'})+'</div><p><b>Stage '+(x.p+1)+': '+p[0]+'</b></p><div class="big">'+fmt(x.mins)+'</div><label class="check"><input type="checkbox" id="complete" '+(saved.done[selected]?'checked':'')+'> Mark this day completed</label><p class="muted">Checking this day removes its scheduled hours from the remaining total.</p>';document.getElementById('complete').onchange=e=>{if(e.target.checked)saved.done[selected]=true;else delete saved.done[selected];save()}}
-document.getElementById('prev').onclick=()=>{view.setMonth(view.getMonth()-1);render()};document.getElementById('next').onclick=()=>{view.setMonth(view.getMonth()+1);render()};
-document.getElementById('export').onclick=()=>{let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(saved)],{type:'application/json'}));a.href=u;a.download='chess-470-progress.json';a.click();URL.revokeObjectURL(u)};
-document.getElementById('import').onchange=async e=>{try{let v=JSON.parse(await e.target.files[0].text());if(!v.done)throw 0;saved=v;save()}catch(err){alert('Invalid backup file')}};
-render()})();
-</script>
+(()=> {
+'use strict';
+const KEY='chess470Tracker_v3';
+const stages=[
+ {id:'superblitz-build',name:'3+0 Build-Up',days:196,hours:833,kind:'build3'},
+ {id:'superblitz-100',name:'100-Day 3+0',days:100,hours:800,kind:'fixed'},
+ {id:'buffer',name:'Transition Buffer',days:14,hours:0,kind:'buffer'},
+ {id:'rapid-build',name:'10+0 Build-Up',days:60,hours:405,kind:'build10'},
+ {id:'rapid-100',name:'100-Day 10+0',days:100,hours:800,kind:'fixed'}
+];
+const initial={version:3,actions:[{id:'rest-2026-12-20',type:'rest',date:'2026-12-20',createdAt:'2026-12-20T12:00:00.000Z',label:'Discretionary rest day'}]};
+let state=load(),pending=null,undoPending=null;
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.version===3&&Array.isArray(v.actions))return v}catch(e){}return structuredClone(initial)}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));document.getElementById('savedStatus').textContent='Saved automatically · '+new Date().toLocaleString()}
+function usedDays(stageId){return state.actions.filter(a=>a.type==='stage'&&a.stageId===stageId).map(a=>a.dayIndex)}
+function nextDayIndex(stage){const used=new Set(usedDays(stage.id));for(let i=1;i<=stage.days;i++)if(!used.has(i))return i;return null}
+function hoursFor(stage,index){if(stage.kind==='build3')return 1+0.5*Math.floor((index-1)/14);if(stage.kind==='build10')return 6+0.5*Math.floor((index-1)/15);if(stage.kind==='fixed')return 8;return 0}
+function activeStage(){return stages.find(s=>nextDayIndex(s)!==null)||null}
+function restAllowed(){const s=activeStage();return !s||!['superblitz-100','rapid-100'].includes(s.id)}
+function remainingHours(){let total=0;for(const s of stages){const used=new Set(usedDays(s.id));for(let i=1;i<=s.days;i++)if(!used.has(i))total+=hoursFor(s,i)}return total}
+function restUsed(){return state.actions.filter(a=>a.type==='rest').length}
+function fmtHours(n){const whole=Math.floor(n),half=n%1?30:0;return whole+'h'+(half?' 30m':'')}
+function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function dateLabel(v){const d=new Date(v+'T12:00:00');return d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}
+function render(){
+ const logged=state.actions.filter(a=>a.type==='stage').length,daysLeft=470-logged,restLeft=31-restUsed();
+ document.getElementById('hoursTotal').textContent=fmtHours(remainingHours());
+ document.getElementById('daysTotal').textContent=daysLeft+' programme days remaining';
+ document.getElementById('loggedTotal').textContent=logged+' / 470';
+ document.getElementById('progressPct').textContent=(logged/470*100).toFixed(1)+'% complete';
+ document.getElementById('progressBar').style.width=(logged/470*100)+'%';
+ document.getElementById('restMetric').textContent=restLeft+' / 31';
+ document.getElementById('restCount').textContent=restLeft+' of 31';
+ document.getElementById('restBar').style.width=(restUsed()/31*100)+'%';
+ document.getElementById('stageCards').innerHTML=stages.map((s,i)=>{
+  const used=usedDays(s.id).length,left=s.days-used,next=nextDayIndex(s),hrsLeft=(()=>{let h=0,done=new Set(usedDays(s.id));for(let d=1;d<=s.days;d++)if(!done.has(d))h+=hoursFor(s,d);return h})();
+  return '<article class="stage"><div class="eyebrow">STAGE '+(i+1)+'</div><div class="name">'+s.name+'</div><div class="remain">'+left+'</div><div class="unit">of '+s.days+' days remaining</div><div class="bar"><span style="width:'+(used/s.days*100)+'%"></span></div><div class="hours">'+fmtHours(hrsLeft)+' scheduled hours left</div><button class="btn primary log-stage" data-stage="'+s.id+'" '+(left===0?'disabled':'')+'>Log one day</button></article>'
+ }).join('');
+ document.querySelectorAll('.log-stage').forEach(b=>b.addEventListener('click',()=>openStageConfirm(b.dataset.stage)));
+ const allowed=restAllowed()&&restLeft>0;
+ document.getElementById('logRest').disabled=!allowed;
+ document.getElementById('restMessage').textContent=restLeft===0?'Your 31-day discretionary rest allowance has been fully used.':!restAllowed()?'Ordinary discretionary rest-day logging is paused during the active 100-day challenge. Genuine illness, injury or emergencies always take priority over the tracker.':'Rest days are available during build-up stages and the buffer, but not as ordinary discretionary days during either 100-day challenge. Genuine illness, injury or emergencies always take priority over the tracker.';
+ document.getElementById('restDate').value=localDate();
+ const list=[...state.actions].sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt));
+ document.getElementById('historyCount').textContent=list.length+' entr'+(list.length===1?'y':'ies');
+ document.getElementById('history').innerHTML=list.length?list.map(a=>{
+  const label=a.type==='rest'?'Discretionary rest day':stages.find(s=>s.id===a.stageId).name+' · Day '+a.dayIndex;
+  const detail=a.type==='rest'?'Rest allowance −1':fmtHours(a.hours)+' · Stage countdown −1';
+  return '<div class="entry"><div><div class="entry-title">'+escapeHtml(label)+'</div><div class="entry-meta">'+dateLabel(a.date)+' · '+detail+'</div></div><button class="btn undo" data-undo="'+a.id+'">Undo</button></div>'
+ }).join(''):'<div class="empty">No activity recorded yet.</div>';
+ document.querySelectorAll('[data-undo]').forEach(b=>b.addEventListener('click',()=>openUndo(b.dataset.undo)));
+}
+function localDate(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function openStageConfirm(id){const s=stages.find(x=>x.id===id),index=nextDayIndex(s);if(index===null)return;pending={type:'stage',stageId:id,dayIndex:index,hours:hoursFor(s,index),date:localDate()};document.getElementById('dialogTitle').textContent='Log one completed day?';document.getElementById('dialogText').textContent=s.name+' · scheduled day '+index+' of '+s.days+'. This will subtract one day and '+fmtHours(pending.hours)+' from the remaining training hours.';document.getElementById('confirmDialog').showModal()}
+function openUndo(id){const a=state.actions.find(x=>x.id===id);if(!a)return;undoPending=id;document.getElementById('undoText').textContent='This will reverse '+(a.type==='rest'?'the discretionary rest day logged on '+dateLabel(a.date):stages.find(s=>s.id===a.stageId).name+', day '+a.dayIndex+' ('+fmtHours(a.hours)+') logged on '+dateLabel(a.date))+'. The corresponding countdown and hours will be restored.';document.getElementById('undoDialog').showModal()}
+document.getElementById('cancelDialog').onclick=()=>document.getElementById('confirmDialog').close();
+document.getElementById('confirmDialogBtn').onclick=()=>{if(!pending)return;state.actions.push({...pending,id:'a-'+Date.now()+'-'+Math.random().toString(36).slice(2),createdAt:new Date().toISOString()});pending=null;document.getElementById('confirmDialog').close();save();render()};
+document.getElementById('cancelUndo').onclick=()=>document.getElementById('undoDialog').close();
+document.getElementById('confirmUndo').onclick=()=>{if(!undoPending)return;state.actions=state.actions.filter(a=>a.id!==undoPending);undoPending=null;document.getElementById('undoDialog').close();save();render()};
+document.getElementById('logRest').onclick=()=>{const date=document.getElementById('restDate').value;if(!date||!restAllowed()||restUsed()>=31)return;pending={type:'rest',date,createdAt:new Date().toISOString(),label:'Discretionary rest day'};document.getElementById('dialogTitle').textContent='Log a discretionary rest day?';document.getElementById('dialogText').textContent='This will use one of your 31 discretionary rest days for '+dateLabel(date)+'. It will not subtract a programme day.';document.getElementById('confirmDialog').showModal()};
+document.getElementById('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='chess-470-tracker-backup.json';a.click();URL.revokeObjectURL(url)};
+document.getElementById('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const v=JSON.parse(await f.text());if(v.version!==3||!Array.isArray(v.actions)||v.actions.some(a=>!a.id||!['rest','stage'].includes(a.type)))throw Error('Invalid backup');if(confirm('Replace the current tracker history with this backup?')){state=v;save();render()}}catch(err){alert('Could not import this file. Choose a valid 470-Day Tracker v3 backup.')}e.target.value=''};
+render();
+})();
+</script></body></html>
