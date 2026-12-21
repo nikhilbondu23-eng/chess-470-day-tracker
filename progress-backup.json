@@ -1,8 +1,7 @@
 {
   "app": "470-Day Chess Tracker",
   "schemaVersion": 3,
-  "backupCreatedAt": "2026-12-21",
-  "note": "Initial recovery snapshot based on the tracker’s seeded starting state. Browser-local progress made after this snapshot is not included.",
+  "backupCreatedAt": "2026-12-21T11:45:45.347Z",
   "state": {
     "version": 3,
     "actions": [
