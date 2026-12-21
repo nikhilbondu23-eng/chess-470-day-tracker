@@ -1,7 +1,7 @@
 {
   "app": "470-Day Chess Tracker",
   "schemaVersion": 3,
-  "backupCreatedAt": "2026-12-21T11:47:00.418Z",
+  "backupCreatedAt": "2026-12-21T11:47:06.079Z",
   "state": {
     "version": 3,
     "actions": [
@@ -29,6 +29,15 @@
         "date": "2026-12-21",
         "id": "a-1797853619416-j221avrk4ga",
         "createdAt": "2026-12-21T11:46:59.416Z"
+      },
+      {
+        "type": "stage",
+        "stageId": "superblitz-build",
+        "dayIndex": 3,
+        "hours": 1,
+        "date": "2026-12-21",
+        "id": "a-1797853625758-i3s1hfmd20b",
+        "createdAt": "2026-12-21T11:47:05.758Z"
       }
     ]
   }
