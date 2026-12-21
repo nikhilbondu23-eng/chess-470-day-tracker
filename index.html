@@ -22,9 +22,11 @@
 <section class="panel restbox"><div><div class="muted">Allowance remaining</div><div class="restcount" id="restCount">30 of 31</div><div class="bar" style="max-width:300px"><span id="restBar"></span></div></div><div class="rest-note" id="restMessage">Rest days are available during build-up stages and the buffer, but not as ordinary discretionary days during either 100-day challenge. Genuine illness, injury or emergencies always take priority over the tracker.</div><div><div class="date-row"><label for="restDate" class="muted">Date used</label><input type="date" id="restDate"></div><button class="btn primary" id="logRest" style="margin-top:9px">Log a rest day</button></div></section>
 <div class="columns">
 <section class="panel"><div class="section-head" style="margin:0 0 6px"><h2>Activity history</h2><span class="muted" id="historyCount">1 entry</span></div><div class="muted" style="font-size:12px">Undo any individual entry. Removing a programme entry restores that exact scheduled day and its hours.</div><div class="history" id="history"></div></section>
-<section class="panel"><h2 style="margin:0 0 8px">How this tracker works</h2><ul class="muted" style="padding-left:19px;margin-top:8px"><li>Each stage has its own countdown. Logging subtracts exactly one day from that stage.</li><li>Stage days are assigned in sequence within that stage, so build-up hours are deducted correctly.</li><li>Rest days use a separate allowance and never subtract a programme day.</li><li>The two 100-day challenges do not permit ordinary discretionary rest-day logging.</li><li>There is no catch-up requirement. Resume the plan without accumulating training debt.</li></ul><div class="backup"><button class="btn" id="exportBtn">Export backup</button><label class="btn" for="importFile">Import backup</label><input id="importFile" type="file" accept="application/json" hidden></div><div class="fine" id="savedStatus">Progress saves automatically in this browser.</div></section>
+<section class="panel"><h2 style="margin:0 0 8px">How this tracker works</h2><ul class="muted" style="padding-left:19px;margin-top:8px"><li>Each stage has its own countdown. Logging subtracts exactly one day from that stage.</li><li>Stage days are assigned in sequence within that stage, so build-up hours are deducted correctly.</li><li>Rest days use a separate allowance and never subtract a programme day.</li><li>The two 100-day challenges do not permit ordinary discretionary rest-day logging.</li><li>There is no catch-up requirement. Resume the plan without accumulating training debt.</li></ul><div class="backup"><button class="btn" id="exportBtn">Export backup</button><label class="btn" for="importFile">Import backup</label><input id="importFile" type="file" accept="application/json" hidden></div>
+<div class="panel" style="margin-top:14px;padding:13px"><strong>GitHub automatic backup</strong><p class="muted" style="font-size:12px;margin:5px 0 10px">Paste your fine-grained token here once. It is kept only in this browser and is never written into the public website files.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="githubToken" type="password" autocomplete="off" placeholder="github_pat_…" style="flex:1;min-width:210px;background:#0d1726;color:var(--text);border:1px solid var(--line);padding:9px;border-radius:8px"><button class="btn primary" id="connectGithub">Connect</button><button class="btn" id="disconnectGithub">Disconnect</button></div><div class="fine" id="githubStatus">Not connected to GitHub yet.</div></div>
+<div class="fine" id="savedStatus">Progress saves automatically in this browser.</div></section>
 </div>
-<p class="fine">Your progress is stored locally in this browser, not in the GitHub repository. Export a backup periodically, especially before changing devices or browsers.</p>
+<p class="fine">Progress is saved locally in this browser. When GitHub backup is connected, each change is also sent to the repository backup file. Keep the token private; anyone with access to this browser profile may be able to use it.</p>
 </main>
 <dialog id="confirmDialog"><h3 id="dialogTitle">Confirm log</h3><p id="dialogText"></p><div class="actions"><button class="btn" id="cancelDialog">Cancel</button><button class="btn primary" id="confirmDialogBtn">Confirm</button></div></dialog>
 <dialog id="undoDialog"><h3>Undo this entry?</h3><p id="undoText"></p><div class="actions"><button class="btn" id="cancelUndo">Keep entry</button><button class="btn primary" id="confirmUndo">Undo entry</button></div></dialog>
@@ -42,7 +44,31 @@ const stages=[
 const initial={version:3,actions:[{id:'rest-2026-12-20',type:'rest',date:'2026-12-20',createdAt:'2026-12-20T12:00:00.000Z',label:'Discretionary rest day'}]};
 let state=load(),pending=null,undoPending=null;
 function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.version===3&&Array.isArray(v.actions))return v}catch(e){}return structuredClone(initial)}
-function save(){localStorage.setItem(KEY,JSON.stringify(state));document.getElementById('savedStatus').textContent='Saved automatically · '+new Date().toLocaleString()}
+const TOKEN_KEY='chess470GithubToken_v1',OWNER='nikhilbondu23-eng',REPO='chess-470-day-tracker',BACKUP_PATH='progress-backup.json';
+let syncQueue=Promise.resolve();
+function githubToken(){return localStorage.getItem(TOKEN_KEY)||''}
+function encodeBase64Utf8(value){const bytes=new TextEncoder().encode(value);let binary='';bytes.forEach(b=>binary+=String.fromCharCode(b));return btoa(binary)}
+function backupPayload(){return {app:'470-Day Chess Tracker',schemaVersion:3,backupCreatedAt:new Date().toISOString(),state}}
+async function syncGithub(){
+ const token=githubToken();if(!token)return;
+ const status=document.getElementById('githubStatus'),saved=document.getElementById('savedStatus');
+ status.textContent='Uploading latest progress to GitHub…';
+ try{
+  const api='https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/'+BACKUP_PATH;
+  const headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+  const get=await fetch(api,{headers});
+  if(!get.ok)throw new Error(get.status===401?'Token rejected. Check the token and its permissions.':get.status===404?'Backup file not found or token lacks access.':'GitHub read failed ('+get.status+').');
+  const current=await get.json();
+  const body={message:'Automatically back up chess tracker progress',content:encodeBase64Utf8(JSON.stringify(backupPayload(),null,2)+'\\n'),sha:current.sha};
+  const put=await fetch(api,{method:'PUT',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!put.ok){let detail='GitHub write failed ('+put.status+').';try{const e=await put.json();if(e.message)detail+=' '+e.message}catch(_){}throw new Error(detail)}
+  const result=await put.json();
+  status.textContent='Connected · latest backup saved to GitHub at '+new Date().toLocaleTimeString();
+  saved.textContent='Saved in this browser and backed up to GitHub · '+new Date().toLocaleString();
+ }catch(err){status.textContent='Backup failed: '+err.message+' Your browser copy is still saved.';saved.textContent='Saved locally · GitHub backup needs attention.'}
+}
+function queueGithubSync(){syncQueue=syncQueue.then(syncGithub).catch(()=>{});}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));document.getElementById('savedStatus').textContent='Saved automatically · '+new Date().toLocaleString();if(githubToken())queueGithubSync()}
 function usedDays(stageId){return state.actions.filter(a=>a.type==='stage'&&a.stageId===stageId).map(a=>a.dayIndex)}
 function nextDayIndex(stage){const used=new Set(usedDays(stage.id));for(let i=1;i<=stage.days;i++)if(!used.has(i))return i;return null}
 function hoursFor(stage,index){if(stage.kind==='build3')return 1+0.5*Math.floor((index-1)/14);if(stage.kind==='build10')return 6+0.5*Math.floor((index-1)/15);if(stage.kind==='fixed')return 8;return 0}
@@ -90,7 +116,11 @@ document.getElementById('cancelUndo').onclick=()=>document.getElementById('undoD
 document.getElementById('confirmUndo').onclick=()=>{if(!undoPending)return;state.actions=state.actions.filter(a=>a.id!==undoPending);undoPending=null;document.getElementById('undoDialog').close();save();render()};
 document.getElementById('logRest').onclick=()=>{const date=document.getElementById('restDate').value;if(!date||!restAllowed()||restUsed()>=31)return;pending={type:'rest',date,createdAt:new Date().toISOString(),label:'Discretionary rest day'};document.getElementById('dialogTitle').textContent='Log a discretionary rest day?';document.getElementById('dialogText').textContent='This will use one of your 31 discretionary rest days for '+dateLabel(date)+'. It will not subtract a programme day.';document.getElementById('confirmDialog').showModal()};
 document.getElementById('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='chess-470-tracker-backup.json';a.click();URL.revokeObjectURL(url)};
-document.getElementById('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const v=JSON.parse(await f.text());if(v.version!==3||!Array.isArray(v.actions)||v.actions.some(a=>!a.id||!['rest','stage'].includes(a.type)))throw Error('Invalid backup');if(confirm('Replace the current tracker history with this backup?')){state=v;save();render()}}catch(err){alert('Could not import this file. Choose a valid 470-Day Tracker v3 backup.')}e.target.value=''};
+document.getElementById('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const v=JSON.parse(await f.text());const data=v.state||v;if(data.version!==3||!Array.isArray(data.actions)||data.actions.some(a=>!a.id||!['rest','stage'].includes(a.type)))throw Error('Invalid backup');if(confirm('Replace the current tracker history with this backup?')){state=data;save();render()}}catch(err){alert('Could not import this file. Choose a valid 470-Day Tracker v3 backup.')}e.target.value=''};
+const tokenInput=document.getElementById('githubToken'),githubStatus=document.getElementById('githubStatus');
+if(githubToken()){tokenInput.placeholder='Token saved in this browser';githubStatus.textContent='Token saved in this browser. Checking GitHub access…';syncGithub()}
+document.getElementById('connectGithub').onclick=()=>{const token=tokenInput.value.trim();if(!token){alert('Paste your GitHub token first.');return}localStorage.setItem(TOKEN_KEY,token);tokenInput.value='';tokenInput.placeholder='Token saved in this browser';githubStatus.textContent='Token saved. Testing backup…';queueGithubSync()};
+document.getElementById('disconnectGithub').onclick=()=>{localStorage.removeItem(TOKEN_KEY);tokenInput.value='';tokenInput.placeholder='github_pat_…';githubStatus.textContent='Disconnected. Browser-only saving remains active.';};
 render();
 })();
 </script></body></html>
