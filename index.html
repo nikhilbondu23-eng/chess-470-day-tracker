@@ -59,7 +59,7 @@ async function syncGithub(){
   const get=await fetch(api,{headers});
   if(!get.ok)throw new Error(get.status===401?'Token rejected. Check the token and its permissions.':get.status===404?'Backup file not found or token lacks access.':'GitHub read failed ('+get.status+').');
   const current=await get.json();
-  const body={message:'Automatically back up chess tracker progress',content:encodeBase64Utf8(JSON.stringify(backupPayload(),null,2)+'\\n'),sha:current.sha};
+  const body={message:'Automatically back up chess tracker progress',content:encodeBase64Utf8(JSON.stringify(backupPayload(),null,2)+'\n'),sha:current.sha};
   const put=await fetch(api,{method:'PUT',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body)});
   if(!put.ok){let detail='GitHub write failed ('+put.status+').';try{const e=await put.json();if(e.message)detail+=' '+e.message}catch(_){}throw new Error(detail)}
   const result=await put.json();
