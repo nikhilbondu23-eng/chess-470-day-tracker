@@ -1,7 +1,7 @@
 {
   "app": "470-Day Chess Tracker",
   "schemaVersion": 3,
-  "backupCreatedAt": "2026-12-22T18:03:22.541Z",
+  "backupCreatedAt": "2026-12-22T18:03:29.356Z",
   "state": {
     "version": 3,
     "actions": [
@@ -72,6 +72,13 @@
         "createdAt": "2026-12-22T03:26:34.215Z",
         "label": "Discretionary rest day",
         "id": "a-1797909994215-prhod5kzwyc"
+      },
+      {
+        "type": "rest",
+        "date": "2026-12-22",
+        "createdAt": "2026-12-22T18:03:29.007Z",
+        "label": "Discretionary rest day",
+        "id": "a-1797962609007-kus361kbaj"
       }
     ]
   }
