@@ -10,7 +10,7 @@
 </style>
 </head>
 <body><main>
-<header class="top"><div><div class="eyebrow">THE 470-DAY CHALLENGE</div><h1>Chess Training Tracker</h1><p class="sub">Five independent stage countdowns. Log a day when you complete it; no make-up debt.</p></div><div class="pill">Programme: 14 Dec 2026 – 27 Mar 2028</div></header>
+<header class="top"><div><div class="eyebrow">THE 470-DAY CHALLENGE</div><h1>Chess Training Tracker</h1><p class="sub">Five independent stage countdowns. Log a day when you complete it; no make-up debt.</p></div><div class="pill" id="programmeRange">Programme: 14 Dec 2026 – 27 Mar 2028</div></header>
 <section class="overview">
 <div class="panel metric"><div class="muted">Scheduled training hours remaining</div><strong id="hoursTotal">2,838h</strong><small id="daysTotal">470 programme days remaining</small><div class="bar"><span id="progressBar"></span></div></div>
 <div class="panel metric"><div class="muted">Programme days logged</div><strong id="loggedTotal">0 / 470</strong><small id="progressPct">0% complete</small></div>
@@ -18,12 +18,12 @@
 </section>
 <div class="section-head"><h2>Stage countdowns</h2><span class="muted">Select “Log one day” after completing that stage day.</span></div>
 <section class="stages" id="stageCards"></section>
-<section class="panel calendar-panel"><div class="section-head" style="margin:0"><div><h2>Daily training calendar</h2><div class="muted" style="font-size:12px">Scheduled playing time for every programme date · 14 Dec 2026 – 27 Mar 2028</div></div><div class="calendar-nav"><button class="btn" id="calendarPrev" aria-label="Previous month">‹</button><strong id="calendarMonth">December 2026</strong><button class="btn" id="calendarNext" aria-label="Next month">›</button></div></div><div class="calendar-grid" id="calendarGrid"></div><div class="calendar-legend"><span><span class="calendar-dot"></span>Completed day</span><span>0h = transition buffer / no scheduled play</span></div></section>
+<section class="panel calendar-panel"><div class="section-head" style="margin:0"><div><h2>Daily training calendar</h2><div class="muted" style="font-size:12px">Rest days occupy a calendar date and move every remaining programme day forward.</div></div><div class="calendar-nav"><button class="btn" id="calendarPrev" aria-label="Previous month">‹</button><strong id="calendarMonth">December 2026</strong><button class="btn" id="calendarNext" aria-label="Next month">›</button></div></div><div class="calendar-grid" id="calendarGrid"></div><div class="calendar-legend"><span><span class="calendar-dot"></span>Completed day</span><span>0h = transition buffer / no scheduled play</span><span>Rest day = schedule paused; finish date moves forward</span></div></section>
 <div class="section-head"><h2>Discretionary rest days</h2><span class="muted">Separate from the 470 programme days</span></div>
 <section class="panel restbox"><div><div class="muted">Allowance remaining</div><div class="restcount" id="restCount">30 of 31</div><div class="bar" style="max-width:300px"><span id="restBar"></span></div></div><div class="rest-note" id="restMessage">Rest days are available during build-up stages and the buffer, but not as ordinary discretionary days during either 100-day challenge. Genuine illness, injury or emergencies always take priority over the tracker.</div><div><div class="date-row"><label for="restDate" class="muted">Date used</label><input type="date" id="restDate"></div><button class="btn primary" id="logRest" style="margin-top:9px">Log a rest day</button></div></section>
 <div class="columns">
 <section class="panel"><div class="section-head" style="margin:0 0 6px"><h2>Activity history</h2><span class="muted" id="historyCount">1 entry</span></div><div class="muted" style="font-size:12px">Undo any individual entry. Removing a programme entry restores that exact scheduled day and its hours.</div><div class="history" id="history"></div></section>
-<section class="panel"><h2 style="margin:0 0 8px">How this tracker works</h2><ul class="muted" style="padding-left:19px;margin-top:8px"><li>Each stage has its own countdown. Logging subtracts exactly one day from that stage.</li><li>Stage days are assigned in sequence within that stage, so build-up hours are deducted correctly.</li><li>Rest days use a separate allowance and never subtract a programme day.</li><li>The two 100-day challenges do not permit ordinary discretionary rest-day logging.</li><li>There is no catch-up requirement. Resume the plan without accumulating training debt.</li></ul><div class="backup"><button class="btn" id="exportBtn">Export backup</button><label class="btn" for="importFile">Import backup</label><input id="importFile" type="file" accept="application/json" hidden></div>
+<section class="panel"><h2 style="margin:0 0 8px">How this tracker works</h2><ul class="muted" style="padding-left:19px;margin-top:8px"><li>Each stage has its own countdown. Logging subtracts exactly one day from that stage.</li><li>Stage days are assigned in sequence within that stage, so build-up hours are deducted correctly.</li><li>Each logged rest day occupies its calendar date and shifts all remaining programme days, including the projected finish date, forward by one day. It does not consume a programme day or reduce scheduled training hours.</li><li>The two 100-day challenges do not permit ordinary discretionary rest-day logging.</li><li>There is no catch-up requirement. Resume the plan without accumulating training debt.</li></ul><div class="backup"><button class="btn" id="exportBtn">Export backup</button><label class="btn" for="importFile">Import backup</label><input id="importFile" type="file" accept="application/json" hidden></div>
 <div class="panel" style="margin-top:14px;padding:13px"><strong>GitHub automatic backup</strong><p class="muted" style="font-size:12px;margin:5px 0 10px">Paste your fine-grained token here once. It is kept only in this browser and is never written into the public website files.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="githubToken" type="password" autocomplete="off" placeholder="github_pat_…" style="flex:1;min-width:210px;background:#0d1726;color:var(--text);border:1px solid var(--line);padding:9px;border-radius:8px"><button class="btn primary" id="connectGithub">Connect</button><button class="btn" id="disconnectGithub">Disconnect</button></div><div class="fine" id="githubStatus">Not connected to GitHub yet.</div></div>
 <div class="fine" id="savedStatus">Progress saves automatically in this browser.</div></section>
 </div>
@@ -78,16 +78,24 @@ function restAllowed(){const s=activeStage();return !s||!['superblitz-100','rapi
 function remainingHours(){let total=0;for(const s of stages){const used=new Set(usedDays(s.id));for(let i=1;i<=s.days;i++)if(!used.has(i))total+=hoursFor(s,i)}return total}
 function restUsed(){return state.actions.filter(a=>a.type==='rest').length}
 function fmtHours(n){const whole=Math.floor(n),half=n%1?30:0;return whole+'h'+(half?' 30m':'')}
+ function dateKeyUTC(date){return date.getUTCFullYear()+'-'+String(date.getUTCMonth()+1).padStart(2,'0')+'-'+String(date.getUTCDate()).padStart(2,'0')}
+ function restDates(){return [...new Set(state.actions.filter(a=>a.type==='rest'&&a.date>='2026-12-14').map(a=>a.date))].sort()}
+ function projectedFinish(){const d=new Date(Date.UTC(2026,11,14));d.setUTCDate(d.getUTCDate()+470+restDates().length-1);return d}
  function programmeDayAt(date){
-  const start=Date.UTC(2026,11,14),end=Date.UTC(2028,2,28),t=Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate());
-  if(t<start||t>=end)return null;
-  let offset=Math.floor((t-start)/86400000);
+  const start=Date.UTC(2026,11,14),t=Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate()),key=dateKeyUTC(date),rests=restDates();
+  if(t<start)return null;
+  if(rests.includes(key))return {rest:true};
+  const restBefore=rests.filter(d=>d<=key).length;
+  let offset=Math.floor((t-start)/86400000)-restBefore;
+  if(offset<0||offset>=470)return null;
   for(const stage of stages){if(offset<stage.days)return {stage,index:offset+1};offset-=stage.days}
   return null;
  }
  function renderCalendar(){
   const year=calendarCursor.getUTCFullYear(),month=calendarCursor.getUTCMonth();
   document.getElementById('calendarMonth').textContent=calendarCursor.toLocaleDateString(undefined,{month:'long',year:'numeric',timeZone:'UTC'});
+  const finish=projectedFinish();
+  document.getElementById('programmeRange').textContent='Programme: 14 Dec 2026 – '+finish.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
   const grid=document.getElementById('calendarGrid'),weekdays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
   const first=new Date(Date.UTC(year,month,1)),offset=(first.getUTCDay()+6)%7,days=new Date(Date.UTC(year,month+1,0)).getUTCDate();
   let html=weekdays.map(d=>'<div class="calendar-weekday">'+d+'</div>').join('');
@@ -95,6 +103,7 @@ function fmtHours(n){const whole=Math.floor(n),half=n%1?30:0;return whole+'h'+(h
   for(let day=1;day<=days;day++){
    const date=new Date(Date.UTC(year,month,day)),info=programmeDayAt(date),num=String(day);
    if(!info){html+='<div class="calendar-day outside"><span class="date-num">'+num+'</span></div>';continue}
+   if(info.rest){html+='<div class="calendar-day buffer-day" style="border-color:var(--accent);background:#3a3020"><span class="date-num">'+num+'</span><span class="day-hours" style="color:var(--accent)">REST</span><span class="day-stage">Discretionary rest day · schedule shifts</span></div>';continue}
    const done=usedDays(info.stage.id).includes(info.index),hours=hoursFor(info.stage,info.index);
    const cls='calendar-day'+(done?' done':'')+(info.stage.kind==='buffer'?' buffer-day':'');
    html+='<div class="'+cls+'"><span class="date-num">'+num+(done?' ✓':'')+'</span><span class="day-hours">'+fmtHours(hours)+'</span><span class="day-stage">'+escapeHtml(info.stage.name)+' · Day '+info.index+'</span></div>';
@@ -106,6 +115,8 @@ function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 function dateLabel(v){const d=new Date(v+'T12:00:00');return d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}
 function render(){
  const logged=state.actions.filter(a=>a.type==='stage').length,daysLeft=470-logged,restLeft=31-restUsed();
+ const finish=projectedFinish();
+ document.getElementById('programmeRange').textContent='Programme: 14 Dec 2026 – '+finish.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
  document.getElementById('hoursTotal').textContent=fmtHours(remainingHours());
  document.getElementById('daysTotal').textContent=daysLeft+' programme days remaining';
  document.getElementById('loggedTotal').textContent=logged+' / 470';
@@ -140,7 +151,7 @@ document.getElementById('cancelDialog').onclick=()=>document.getElementById('con
 document.getElementById('confirmDialogBtn').onclick=()=>{if(!pending)return;state.actions.push({...pending,id:'a-'+Date.now()+'-'+Math.random().toString(36).slice(2),createdAt:new Date().toISOString()});pending=null;document.getElementById('confirmDialog').close();save();render()};
 document.getElementById('cancelUndo').onclick=()=>document.getElementById('undoDialog').close();
 document.getElementById('confirmUndo').onclick=()=>{if(!undoPending)return;state.actions=state.actions.filter(a=>a.id!==undoPending);undoPending=null;document.getElementById('undoDialog').close();save();render()};
-document.getElementById('logRest').onclick=()=>{const date=document.getElementById('restDate').value;if(!date||!restAllowed()||restUsed()>=31)return;pending={type:'rest',date,createdAt:new Date().toISOString(),label:'Discretionary rest day'};document.getElementById('dialogTitle').textContent='Log a discretionary rest day?';document.getElementById('dialogText').textContent='This will use one of your 31 discretionary rest days for '+dateLabel(date)+'. It will not subtract a programme day.';document.getElementById('confirmDialog').showModal()};
+document.getElementById('logRest').onclick=()=>{const date=document.getElementById('restDate').value;if(!date||!restAllowed()||restUsed()>=31)return;pending={type:'rest',date,createdAt:new Date().toISOString(),label:'Discretionary rest day'};document.getElementById('dialogTitle').textContent='Log a discretionary rest day?';if(state.actions.some(a=>a.type==='rest'&&a.date===date)){alert('A rest day is already recorded for that date.');return}pending={type:'rest',date,createdAt:new Date().toISOString(),label:'Discretionary rest day'};document.getElementById('dialogText').textContent='This will use one of your 31 discretionary rest days for '+dateLabel(date)+'. That date will become a rest day, every remaining programme date will shift forward by one day, and the projected finish date will move forward by one day. No programme day or training hours will be deducted.';document.getElementById('confirmDialog').showModal()};
 document.getElementById('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='chess-470-tracker-backup.json';a.click();URL.revokeObjectURL(url)};
 document.getElementById('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const v=JSON.parse(await f.text());const data=v.state||v;if(data.version!==3||!Array.isArray(data.actions)||data.actions.some(a=>!a.id||!['rest','stage'].includes(a.type)))throw Error('Invalid backup');if(confirm('Replace the current tracker history with this backup?')){state=data;save();render()}}catch(err){alert('Could not import this file. Choose a valid 470-Day Tracker v3 backup.')}e.target.value=''};
 const tokenInput=document.getElementById('githubToken'),githubStatus=document.getElementById('githubStatus');
