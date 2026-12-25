@@ -26,6 +26,12 @@ main{max-width:1120px;margin:auto;padding:30px 18px 60px}.top{display:flex;justi
  <div><div class="eyebrow">YOUR 30+0 CHESS LOG</div><h1>30+0 Game Tracker</h1><p class="sub">Record as many games as you play. Track results and rating movement without a game limit.</p></div>
  <div class="pill">Chess.com · 30+0</div>
 </header>
+<section class="panel" id="capablancaGoal" style="margin:22px 0 14px;border-color:#8a7045;background:linear-gradient(120deg,#2a261d,#172438)">
+ <div class="sectionhead"><div><div class="eyebrow">NEXT MILESTONE</div><h2 style="margin:5px 0 2px">1,000 games before Capablanca</h2><div class="muted">Play 1,000 games, then open <em>Chess Fundamentals</em>.</div></div><span class="tag" id="capablancaStatus">In progress</span></div>
+ <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><strong id="gamesRemaining" style="font-size:clamp(38px,7vw,58px);line-height:1;color:var(--gold);font-variant-numeric:tabular-nums">1,000</strong><span class="muted">games remaining</span><span class="muted" style="margin-left:auto" id="gamesProgressText">0 / 1,000 completed</span></div>
+ <div class="bar" style="height:12px"><span id="capablancaProgress" style="width:0;background:var(--gold)"></span></div>
+ <p class="note" id="capablancaMessage">Every game recorded in your tracker counts toward this milestone.</p>
+</section>
 <section class="grid">
  <div class="panel metric"><small>Total games played</small><strong id="games">0</strong><div class="detail">Unlimited game history</div></div>
  <div class="panel metric"><small>Wins</small><strong id="wins" class="win">0</strong><div class="detail" id="winRate">0% of games</div></div>
@@ -104,6 +110,13 @@ function render(){
  renderPgnArchive();
  const gs=sorted(),n=gs.length,w=gs.filter(g=>g.result==='W').length,l=gs.filter(g=>g.result==='L').length,d=gs.filter(g=>g.result==='D').length;
  const latest=[...gs].reverse().find(g=>g.rating!==null&&g.rating!==undefined&&g.rating!==''&&Number.isFinite(Number(g.rating))),score=n?((w+d/2)/n*100):0;
+ const goal=1000,remaining=Math.max(0,goal-n),progress=Math.min(100,n/goal*100),complete=remaining===0;
+ $('gamesRemaining').textContent=remaining.toLocaleString('en-IN');
+ $('gamesProgressText').textContent=Math.min(n,goal).toLocaleString('en-IN')+' / 1,000 completed';
+ $('capablancaProgress').style.width=progress+'%';
+ $('capablancaStatus').textContent=complete?'Milestone reached':'In progress';
+ $('capablancaStatus').className='tag'+(complete?' good':'');
+ $('capablancaMessage').textContent=complete?'1,000 games recorded. You can now open Capablanca’s Chess Fundamentals.':n>goal?'Milestone reached — additional games are still being recorded.':'Every game in your tracker history counts toward this milestone.';
  $('games').textContent=n;
  $('wins').textContent=w;$('losses').textContent=l;$('draws').textContent=d;
  $('winRate').textContent=(n?w/n*100:0).toFixed(1)+'% of games';$('lossRate').textContent=(n?l/n*100:0).toFixed(1)+'% of games';$('drawRate').textContent=(n?d/n*100:0).toFixed(1)+'% of games';
