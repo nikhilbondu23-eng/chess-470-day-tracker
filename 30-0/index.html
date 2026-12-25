@@ -71,6 +71,16 @@ main{max-width:1120px;margin:auto;padding:30px 18px 60px}.top{display:flex;justi
   <p class="note">Your entries save automatically in this browser. Export a backup regularly. Importing a backup replaces the entries currently stored in this browser.</p>
  </div>
 </section>
+<section class="section panel" id="notebook">
+ <div class="sectionhead"><div><h2>Chess notebook</h2><div class="muted">General observations, ideas and reflections — independent of individual game entries.</div></div><span class="tag">Ongoing notes</span></div>
+ <form id="noteForm">
+  <div class="formrow"><label>Date<input id="noteDate" type="date" required></label></div>
+  <div class="formrow"><label>Write a note<textarea id="generalNote" maxlength="5000" rows="5" placeholder="Opening ideas, patterns you're noticing, questions to investigate, thoughts about your chess, things you want to remember…"></textarea></label></div>
+  <div class="formrow"><button class="primary" type="submit">Save note</button><button type="reset">Clear</button></div>
+ </form>
+ <div class="sectionhead" style="margin-top:22px"><strong>Your notebook entries</strong><span class="tag" id="noteCount">0 notes</span></div>
+ <div id="noteHistory"><div class="empty">No general notes yet. Add anything you want to keep track of.</div></div>
+</section>
 <section class="section panel">
  <div class="sectionhead"><div><h2>Game history</h2><div class="muted">Most recent games appear first.</div></div><div class="actions"><span class="tag" id="entryCount">0 entries</span><button id="undoBtn" type="button" disabled>Undo last entry</button></div></div>
  <div class="tablewrap history" id="history"><div class="empty">No games logged yet. Your first 30+0 game starts the record.</div></div>
@@ -83,7 +93,7 @@ main{max-width:1120px;margin:auto;padding:30px 18px 60px}.top{display:flex;justi
 const KEY='chess300GameTracker_v1',BASE=1671;
 const $=id=>document.getElementById(id);
 let data=load();
-function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.version===1&&Array.isArray(x.games))return x}catch(e){}return{version:1,games:[]}}
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.version===1&&Array.isArray(x.games)){if(!Array.isArray(x.notes))x.notes=[];return x}}catch(e){}return{version:1,games:[],notes:[]}}
 function persist(){localStorage.setItem(KEY,JSON.stringify(data));render()}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -102,6 +112,14 @@ function render(){
  $('entryCount').textContent=n+' entr'+(n===1?'y':'ies');$('undoBtn').disabled=!n;
  $('history').innerHTML=gs.length?'<table><thead><tr><th>#</th><th>Date</th><th>Result</th><th>Rating after</th><th>Change vs 1671</th><th>Opponent / notes</th><th></th></tr></thead><tbody>'+gs.slice().reverse().map((g,i)=>{const dev=g.rating-BASE;return'<tr><td>'+(n-i)+'</td><td>'+esc(g.date)+'</td><td><span class="result '+(g.result==='W'?'win':g.result==='L'?'loss':'draw')+'">'+({W:'Win',L:'Loss',D:'Draw'}[g.result])+'</span></td><td>'+g.rating+'</td><td style="color:'+(dev>0?'var(--green)':dev<0?'var(--red)':'var(--muted)')+'">'+(dev>0?'+':'')+dev+'</td><td>'+ (g.link?'<a href="'+esc(g.link)+'" target="_blank" rel="noopener">Game</a> ':'')+esc(g.opponent||'')+(g.notes?'<div class="muted" style="white-space:normal;min-width:180px">'+esc(g.notes)+'</div>':'')+'</td><td><button class="danger" data-delete="'+g.id+'" type="button">Delete</button></td></tr>'}).join('')+'</tbody></table>':'<div class="empty">No games logged yet. Your first 30+0 game starts the record.</div>';
 }
+function renderNotes(){
+ const notes=[...(data.notes||[])].sort((a,b)=>b.createdAt-a.createdAt);
+ $('noteCount').textContent=notes.length+' note'+(notes.length===1?'':'s');
+ $('noteHistory').innerHTML=notes.length?'<div style="display:grid;gap:10px">'+notes.map(n=>'<article style="background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:13px"><div class="sectionhead"><strong>'+esc(n.date)+'</strong><button class="danger" type="button" data-note-delete="'+esc(n.id)+'">Delete</button></div><div style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(n.text)+'</div></article>').join('')+'</div>':'<div class="empty">No general notes yet. Add anything you want to keep track of.</div>';
+}
+$('noteDate').value=today();
+$('noteForm').addEventListener('submit',e=>{e.preventDefault();const text=$('generalNote').value.trim(),date=$('noteDate').value;if(!text){toast('Write something before saving.');return}if(!date){toast('Choose a date for this note.');return}if(!Array.isArray(data.notes))data.notes=[];data.notes.push({id:String(Date.now())+'-'+Math.random().toString(36).slice(2,7),date,text,createdAt:Date.now()});persist();$('generalNote').value='';$('noteDate').value=today();toast('Note saved.');});
+$('noteHistory').addEventListener('click',e=>{const b=e.target.closest('[data-note-delete]');if(!b)return;if(!confirm('Delete this notebook entry?'))return;data.notes=(data.notes||[]).filter(n=>n.id!==b.getAttribute('data-note-delete'));persist();toast('Note deleted.');});
 $('date').value=today();$('rating').value=BASE;
 $('gameForm').addEventListener('submit',e=>{e.preventDefault();const rating=Number($('rating').value),date=$('date').value,result=$('result').value,link=$('link').value.trim();if(!date||!Number.isInteger(rating)||rating<0||rating>5000){toast('Enter a valid date and whole-number rating.');return}if(link){try{const u=new URL(link);if(!['http:','https:'].includes(u.protocol))throw Error()}catch(e){toast('Enter a valid http or https game link.');return}}
  data.games.push({id:String(Date.now())+'-'+Math.random().toString(36).slice(2,7),date,result,rating,opponent:$('opponent').value.trim(),link,notes:$('notes').value.trim(),createdAt:Date.now()});persist();$('gameForm').reset();$('date').value=today();$('rating').value=data.games[data.games.length-1].rating;toast('Game saved.');});
