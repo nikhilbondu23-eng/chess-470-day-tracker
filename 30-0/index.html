@@ -23,11 +23,11 @@ main{max-width:1120px;margin:auto;padding:30px 18px 60px}.top{display:flex;justi
 <body>
 <main>
 <header class="top">
- <div><div class="eyebrow">THE 60-GAME EXPERIMENT</div><h1>30+0 Game Tracker</h1><p class="sub">Record every game. Follow your results, rating movement and progress towards 60 games.</p></div>
+ <div><div class="eyebrow">YOUR 30+0 CHESS LOG</div><h1>30+0 Game Tracker</h1><p class="sub">Record as many games as you play. Track results and rating movement without a game limit.</p></div>
  <div class="pill">Chess.com · 30+0</div>
 </header>
 <section class="grid">
- <div class="panel metric"><small>Games completed</small><strong id="games">0 / 60</strong><div class="bar"><span id="progress"></span></div><div class="detail" id="remaining">60 games remaining</div></div>
+ <div class="panel metric"><small>Total games played</small><strong id="games">0</strong><div class="detail">Unlimited game history</div></div>
  <div class="panel metric"><small>Wins</small><strong id="wins" class="win">0</strong><div class="detail" id="winRate">0% of games</div></div>
  <div class="panel metric"><small>Losses</small><strong id="losses" class="loss">0</strong><div class="detail" id="lossRate">0% of games</div></div>
  <div class="panel metric"><small>Draws</small><strong id="draws" class="draw">0</strong><div class="detail" id="drawRate">0% of games</div></div>
@@ -57,7 +57,7 @@ main{max-width:1120px;margin:auto;padding:30px 18px 60px}.top{display:flex;justi
   <p class="note">Log games in the order you played them. The rating deviation is calculated from your 1671 starting reference; the latest recorded rating is used. If you don't know the post-game rating, check your Chess.com game history before saving.</p>
  </div>
  <div class="panel">
-  <div class="sectionhead"><div><h2>Experiment overview</h2><div class="muted">Your 60-game checkpoint</div></div></div>
+  <div class="sectionhead"><div><h2>Rating & results overview</h2><div class="muted">Your ongoing 30+0 record</div></div></div>
   <div class="callout">The aim is not just to accumulate games. Use the notes to capture a useful observation from selected games: a missed threat, an opening idea, a calculation error or a decision you handled well.</div>
   <div style="margin-top:18px">
    <div class="sectionhead"><strong>Results breakdown</strong><span class="muted" id="record">0–0–0</span></div>
@@ -80,7 +80,7 @@ main{max-width:1120px;margin:auto;padding:30px 18px 60px}.top{display:flex;justi
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
 (()=>{'use strict';
-const KEY='chess300GameTracker_v1',BASE=1671,TARGET=60;
+const KEY='chess300GameTracker_v1',BASE=1671;
 const $=id=>document.getElementById(id);
 let data=load();
 function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.version===1&&Array.isArray(x.games))return x}catch(e){}return{version:1,games:[]}}
@@ -92,7 +92,7 @@ function sorted(){return [...data.games].sort((a,b)=>a.date.localeCompare(b.date
 function render(){
  const gs=sorted(),n=gs.length,w=gs.filter(g=>g.result==='W').length,l=gs.filter(g=>g.result==='L').length,d=gs.filter(g=>g.result==='D').length;
  const latest=gs.length?gs[gs.length-1]:null,score=n?((w+d/2)/n*100):0;
- $('games').textContent=n+' / '+TARGET;$('progress').style.width=Math.min(100,n/TARGET*100)+'%';$('remaining').textContent=Math.max(0,TARGET-n)+' games remaining';
+ $('games').textContent=n;
  $('wins').textContent=w;$('losses').textContent=l;$('draws').textContent=d;
  $('winRate').textContent=(n?w/n*100:0).toFixed(1)+'% of games';$('lossRate').textContent=(n?l/n*100:0).toFixed(1)+'% of games';$('drawRate').textContent=(n?d/n*100:0).toFixed(1)+'% of games';
  $('latestRating').textContent=latest?latest.rating:BASE;$('ratingDate').textContent=latest?'After game on '+latest.date:'Baseline · no games logged';
