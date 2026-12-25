@@ -71,7 +71,7 @@ main{max-width:1120px;margin:auto;padding:30px 18px 60px}.top{display:flex;justi
   <p class="note">Your entries save automatically in this browser. Export a backup regularly. Importing a backup replaces the entries currently stored in this browser.</p>
  </div>
 </section>
-<section class="section panel" id="notebook">
+<section class="section panel" id="pgnImport"><div class="sectionhead"><div><h2>PGN import & archive</h2><div class="muted">Import games into your history and retain the original PGN files.</div></div><span class="tag">Multiple files</span></div><div class="formrow"><label>Your player name in the PGN<input id="pgnUsername" type="text" value="blitz_griek2"></label><label>Choose PGN file(s)<input id="pgnFiles" type="file" accept=".pgn,.txt,text/plain" multiple></label></div><div class="formrow"><button class="primary" id="pgnImportBtn" type="button">Import PGN games</button></div><p class="note">Imported results are recorded from your perspective. PGN ratings are pre-game ratings, not confirmed post-game ratings, so imported games leave Rating after blank. Original files can be downloaded from the archive. Duplicate games are skipped.</p><div class="sectionhead" style="margin-top:22px"><strong>Archived PGN files</strong><span class="tag" id="pgnArchiveCount">0 files</span></div><div id="pgnArchiveList"><div class="empty">No PGN files archived yet.</div></div><div class="note" id="pgnStatus" aria-live="polite"></div></section><section class="section panel" id="notebook">
  <div class="sectionhead"><div><h2>Chess notebook</h2><div class="muted">General observations, ideas and reflections — independent of individual game entries.</div></div><span class="tag">Ongoing notes</span></div>
  <form id="noteForm">
   <div class="formrow"><label>Date<input id="noteDate" type="date" required></label></div>
@@ -93,7 +93,7 @@ main{max-width:1120px;margin:auto;padding:30px 18px 60px}.top{display:flex;justi
 const KEY='chess300GameTracker_v1',BASE=1671;
 const $=id=>document.getElementById(id);
 let data=load();
-function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.version===1&&Array.isArray(x.games)){if(!Array.isArray(x.notes))x.notes=[];return x}}catch(e){}return{version:1,games:[],notes:[]}}
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.version===1&&Array.isArray(x.games)){if(!Array.isArray(x.notes))x.notes=[];if(!Array.isArray(x.pgnFiles))x.pgnFiles=[];return x}}catch(e){}return{version:1,games:[],notes:[],pgnFiles:[]}}
 function persist(){localStorage.setItem(KEY,JSON.stringify(data));render()}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -101,17 +101,18 @@ function toast(msg){const el=$('toast');el.textContent=msg;el.style.display='blo
 function sorted(){return [...data.games].sort((a,b)=>a.date.localeCompare(b.date)||a.createdAt-b.createdAt)}
 function render(){
  renderNotes();
+ renderPgnArchive();
  const gs=sorted(),n=gs.length,w=gs.filter(g=>g.result==='W').length,l=gs.filter(g=>g.result==='L').length,d=gs.filter(g=>g.result==='D').length;
- const latest=gs.length?gs[gs.length-1]:null,score=n?((w+d/2)/n*100):0;
+ const latest=[...gs].reverse().find(g=>g.rating!==null&&g.rating!==undefined&&g.rating!==''&&Number.isFinite(Number(g.rating))),score=n?((w+d/2)/n*100):0;
  $('games').textContent=n;
  $('wins').textContent=w;$('losses').textContent=l;$('draws').textContent=d;
  $('winRate').textContent=(n?w/n*100:0).toFixed(1)+'% of games';$('lossRate').textContent=(n?l/n*100:0).toFixed(1)+'% of games';$('drawRate').textContent=(n?d/n*100:0).toFixed(1)+'% of games';
- $('latestRating').textContent=latest?latest.rating:BASE;$('ratingDate').textContent=latest?'After game on '+latest.date:'Baseline · no games logged';
+ $('latestRating').textContent=latest?latest.rating:BASE;$('ratingDate').textContent=latest?'After game on '+latest.date:'Baseline · no rated games logged';
  const delta=latest?latest.rating-BASE:0;$('ratingDelta').textContent=(delta>0?'+':'')+delta;$('ratingDelta').style.color=delta>0?'var(--green)':delta<0?'var(--red)':'var(--text)';
  $('score').textContent=n?score.toFixed(1)+'%':'—';$('record').textContent=w+'–'+l+'–'+d;
  $('winBar').style.width=n?w/n*100+'%':'0';$('drawBar').style.width=n?d/n*100+'%':'0';$('lossBar').style.width=n?l/n*100+'%':'0';
  $('entryCount').textContent=n+' entr'+(n===1?'y':'ies');$('undoBtn').disabled=!n;
- $('history').innerHTML=gs.length?'<table><thead><tr><th>#</th><th>Date</th><th>Result</th><th>Rating after</th><th>Change vs 1671</th><th>Opponent / notes</th><th></th></tr></thead><tbody>'+gs.slice().reverse().map((g,i)=>{const dev=g.rating-BASE;return'<tr><td>'+(n-i)+'</td><td>'+esc(g.date)+'</td><td><span class="result '+(g.result==='W'?'win':g.result==='L'?'loss':'draw')+'">'+({W:'Win',L:'Loss',D:'Draw'}[g.result])+'</span></td><td>'+g.rating+'</td><td style="color:'+(dev>0?'var(--green)':dev<0?'var(--red)':'var(--muted)')+'">'+(dev>0?'+':'')+dev+'</td><td>'+ (g.link?'<a href="'+esc(g.link)+'" target="_blank" rel="noopener">Game</a> ':'')+esc(g.opponent||'')+(g.notes?'<div class="muted" style="white-space:normal;min-width:180px">'+esc(g.notes)+'</div>':'')+'</td><td><button class="danger" data-delete="'+g.id+'" type="button">Delete</button></td></tr>'}).join('')+'</tbody></table>':'<div class="empty">No games logged yet. Your first 30+0 game starts the record.</div>';
+ $('history').innerHTML=gs.length?'<table><thead><tr><th>#</th><th>Date</th><th>Result</th><th>Rating after</th><th>Change vs 1671</th><th>Opponent / notes</th><th></th></tr></thead><tbody>'+gs.slice().reverse().map((g,i)=>{const dev=g.rating===null||g.rating===undefined||g.rating===''?null:Number(g.rating)-BASE;return'<tr><td>'+(n-i)+'</td><td>'+esc(g.date)+'</td><td><span class="result '+(g.result==='W'?'win':g.result==='L'?'loss':'draw')+'">'+({W:'Win',L:'Loss',D:'Draw'}[g.result])+'</span></td><td>'+g.rating+'</td><td style="color:'+(dev>0?'var(--green)':dev<0?'var(--red)':'var(--muted)')+'">'+(dev>0?'+':'')+dev+'</td><td>'+ (g.link?'<a href="'+esc(g.link)+'" target="_blank" rel="noopener">Game</a> ':'')+esc(g.opponent||'')+(g.notes?'<div class="muted" style="white-space:normal;min-width:180px">'+esc(g.notes)+'</div>':'')+'</td><td><button class="danger" data-delete="'+g.id+'" type="button">Delete</button></td></tr>'}).join('')+'</tbody></table>':'<div class="empty">No games logged yet. Your first 30+0 game starts the record.</div>';
 }
 function renderNotes(){
  const notes=[...(data.notes||[])].sort((a,b)=>b.createdAt-a.createdAt);
