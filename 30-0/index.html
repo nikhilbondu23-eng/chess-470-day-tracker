@@ -122,6 +122,65 @@ function renderNotes(){
 $('noteDate').value=today();
 $('noteForm').addEventListener('submit',e=>{e.preventDefault();const text=$('generalNote').value.trim(),date=$('noteDate').value;if(!text){toast('Write something before saving.');return}if(!date){toast('Choose a date for this note.');return}if(!Array.isArray(data.notes))data.notes=[];data.notes.push({id:String(Date.now())+'-'+Math.random().toString(36).slice(2,7),date,text,createdAt:Date.now()});persist();$('generalNote').value='';$('noteDate').value=today();toast('Note saved.');});
 $('noteHistory').addEventListener('click',e=>{const b=e.target.closest('[data-note-delete]');if(!b)return;if(!confirm('Delete this notebook entry?'))return;data.notes=(data.notes||[]).filter(n=>n.id!==b.getAttribute('data-note-delete'));persist();toast('Note deleted.');});
+
+function parsePgnGames(raw){
+ const lines=raw.replace(/^\uFEFF/,'').split(/\r?\n/),out=[];let tags={},moves=[],active=false;
+ function flush(){if(Object.keys(tags).length){out.push({tags:{...tags},moves:moves.join('\n')});tags={};moves=[];}}
+ for(const line of lines){
+  const t=line.trim(),m=t.match(/^\[([A-Za-z0-9_]+)\s+"(.*)"\]$/);
+  if(m){if(m[1]==='Event'&&tags.Event!==undefined)flush();tags[m[1]]=m[2].replace(/\\"/g,'"').replace(/\\\\/g,'\\');active=true;}
+  else if(active)moves.push(line);
+ }
+ flush();return out;
+}
+function pgnGameDate(t){
+ if(!t||!/^\\d{4}\.\\d{2}\.\\d{2}$/.test(t))return today();
+ return t.replace(/\./g,'-');
+}
+function pgnKey(g){return [g.date,g.white,g.black,g.pgnResult,g.timeControl||''].join('|').toLowerCase();}
+function renderPgnArchive(){
+ const files=data.pgnFiles||[];$('pgnArchiveCount').textContent=files.length+' file'+(files.length===1?'':'s');
+ $('pgnArchiveList').innerHTML=files.length?'<div style="display:grid;gap:9px">'+files.map(f=>'<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px"><div><strong>'+esc(f.name)+'</strong><div class="muted">'+esc(f.importedAt)+' · '+f.games+' games</div></div><div class="actions"><button type="button" data-pgn-download="'+esc(f.id)+'">Download PGN</button><button type="button" class="danger" data-pgn-delete="'+esc(f.id)+'">Delete archive</button></div></div>').join('')+'</div>':'<div class="empty">No PGN files archived yet.</div>';
+}
+$('pgnImportBtn').addEventListener('click',async()=>{
+ const files=Array.from($('pgnFiles').files||[]),username=$('pgnUsername').value.trim().toLowerCase();
+ if(!files.length){toast('Choose at least one PGN file.');return;}
+ if(!username){toast('Enter your player name as it appears in the PGN.');return;}
+ let added=0,skipped=0,archived=0;const errors=[];
+ if(!Array.isArray(data.pgnFiles))data.pgnFiles=[];
+ for(const file of files){
+  if(file.size>1500000){errors.push(file.name+': over 1.5 MB, skipped.');continue;}
+  const raw=await file.text();if(!raw.trim()){errors.push(file.name+': empty file.');continue;}
+  if(data.pgnFiles.some(x=>x.name===file.name&&x.content===raw)){skipped++;continue;}
+  const games=parsePgnGames(raw);if(!games.length){errors.push(file.name+': no PGN games found.');continue;}
+  const archiveId='pgn-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);let inFile=0;
+  for(const item of games){
+   const t=item.tags,white=t.White||'',black=t.Black||'',isWhite=white.toLowerCase()===username,isBlack=black.toLowerCase()===username;
+   if(isWhite===isBlack){skipped++;continue;}
+   const result=t.Result||((item.moves.match(/(1-0|0-1|1\/2-1\/2|\*)\s*$/)||[])[1]);
+   if(!result||result==='*'){skipped++;continue;}
+   const mine=result==='1/2-1/2'?'D':(((isWhite&&result==='1-0')||(isBlack&&result==='0-1'))?'W':'L');
+   const date=pgnGameDate(t.UTCDate||t.Date),opponent=isWhite?black:white,tc=t.TimeControl||'';
+   const g={id:archiveId+'-'+inFile,date,result:mine,rating:null,opponent,link:(t.Link||t.URL||'').startsWith('http')?(t.Link||t.URL):'',notes:'Imported from '+file.name,createdAt:Date.now()+inFile,source:'pgn',pgnArchiveId:archiveId,white,black,pgnResult:result,timeControl:tc,whiteElo:t.WhiteElo||'',blackElo:t.BlackElo||''};
+   g.pgnFingerprint=pgnKey(g);
+   if(data.games.some(old=>old.pgnFingerprint===g.pgnFingerprint)){skipped++;continue;}
+   data.games.push(g);inFile++;added++;
+  }
+  const stored=(data.pgnFiles||[]).reduce((sum,x)=>sum+(x.content||'').length,0)+raw.length;
+  if(stored>2800000){data.games=data.games.filter(g=>g.pgnArchiveId!==archiveId);added-=inFile;errors.push(file.name+': browser archive storage limit reached.');continue;}
+  data.pgnFiles.push({id:archiveId,name:file.name,content:raw,importedAt:today(),games:games.length});archived++;
+ }
+ try{persist();renderPgnArchive();}catch(err){toast('Browser storage is full. Export a backup and remove large PGN archives.');return;}
+ $('pgnFiles').value='';const message='Imported '+added+' games; skipped '+skipped+' (duplicates, unfinished games or player-name mismatch); archived '+archived+' files. '+errors.join(' ');
+ $('pgnStatus').textContent=message;toast('PGN import complete.');
+});
+$('pgnArchiveList').addEventListener('click',e=>{
+ const dl=e.target.closest('[data-pgn-download]');
+ if(dl){const f=data.pgnFiles.find(x=>x.id===dl.getAttribute('data-pgn-download'));if(!f)return;const url=URL.createObjectURL(new Blob([f.content],{type:'application/x-chess-pgn'})),a=document.createElement('a');a.href=url;a.download=f.name.toLowerCase().endsWith('.pgn')?f.name:f.name+'.pgn';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;}
+ const del=e.target.closest('[data-pgn-delete]');
+ if(del){const id=del.getAttribute('data-pgn-delete');if(!confirm('Delete this archived PGN file? Imported games will remain in Game history.'))return;data.pgnFiles=data.pgnFiles.filter(x=>x.id!==id);persist();renderPgnArchive();toast('Archive deleted; imported games retained.');}
+});
+
 $('date').value=today();$('rating').value=BASE;
 $('gameForm').addEventListener('submit',e=>{e.preventDefault();const rating=Number($('rating').value),date=$('date').value,result=$('result').value,link=$('link').value.trim();if(!date||!Number.isInteger(rating)||rating<0||rating>5000){toast('Enter a valid date and whole-number rating.');return}if(link){try{const u=new URL(link);if(!['http:','https:'].includes(u.protocol))throw Error()}catch(e){toast('Enter a valid http or https game link.');return}}
  data.games.push({id:String(Date.now())+'-'+Math.random().toString(36).slice(2,7),date,result,rating,opponent:$('opponent').value.trim(),link,notes:$('notes').value.trim(),createdAt:Date.now()});persist();$('gameForm').reset();$('date').value=today();$('rating').value=data.games[data.games.length-1].rating;toast('Game saved.');});
