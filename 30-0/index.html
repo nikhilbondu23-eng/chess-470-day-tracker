@@ -33,7 +33,7 @@ main{max-width:1120px;margin:auto;padding:30px 18px 60px}.top{display:flex;justi
  <p class="note" id="capablancaMessage">Every game recorded in your tracker counts toward this milestone.</p>
 </section>
 <section class="panel" id="dateGoal" style="margin:14px 0 22px;border-color:#466487;background:linear-gradient(120deg,#172b43,#141f31)">
- <div class="sectionhead"><div><div class="eyebrow" style="color:var(--blue)">TIME MILESTONE</div><h2 style="margin:5px 0 2px">Countdown to 31 July 2027</h2><div class="muted">Counting down to the end of 31 July, in India Standard Time (IST).</div></div><span class="tag" id="dateGoalStatus">Counting down</span></div>
+ <div class="sectionhead"><div><div class="eyebrow" style="color:var(--blue)">TIME MILESTONE</div><h2 style="margin:5px 0 2px">200-day countdown</h2><div class="muted">A fixed 200-day period starting 25 December 2026 (IST).</div></div><span class="tag" id="dateGoalStatus">Counting down</span></div>
  <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;text-align:center">
   <div style="background:#0c1524;border:1px solid var(--line);border-radius:11px;padding:12px 5px"><strong id="dateDays" style="display:block;font-size:clamp(27px,5vw,42px);line-height:1.15;font-variant-numeric:tabular-nums">—</strong><span class="muted">Days</span></div>
   <div style="background:#0c1524;border:1px solid var(--line);border-radius:11px;padding:12px 5px"><strong id="dateHours" style="display:block;font-size:clamp(27px,5vw,42px);line-height:1.15;font-variant-numeric:tabular-nums">—</strong><span class="muted">Hours</span></div>
@@ -115,7 +115,7 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function toast(msg){const el=$('toast');el.textContent=msg;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2400)}
 function sorted(){return [...data.games].sort((a,b)=>a.date.localeCompare(b.date)||a.createdAt-b.createdAt)}
-const DATE_GOAL=Date.parse('2027-08-01T00:00:00+05:30');
+const DATE_GOAL=Date.parse('2027-07-13T19:29:00+05:30');
 function updateDateCountdown(){
  const remaining=Math.max(0,DATE_GOAL-Date.now());
  const totalSeconds=Math.floor(remaining/1000);
@@ -127,7 +127,7 @@ function updateDateCountdown(){
  const reached=remaining===0;
  $('dateGoalStatus').textContent=reached?'Date reached':'Counting down';
  $('dateGoalStatus').className='tag'+(reached?' good':'');
- $('dateGoalMessage').textContent=reached?'31 July 2027 has ended.':'The countdown reaches zero at midnight on 1 August 2027 (IST), the end of 31 July 2027.';
+ $('dateGoalMessage').textContent=reached?'The 200-day period starting 25 December 2026 has ended.':'This fixed countdown runs for 200 days from 25 December 2026, ending on 13 July 2027 (IST).';
 }
 function render(){
  renderNotes();
