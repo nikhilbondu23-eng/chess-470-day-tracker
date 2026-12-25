@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>30+0 Game Tracker</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#141f31;--panel2:#1c2b40;--line:#30435d;--text:#edf3fb;--muted:#9eafc5;--gold:#e8bd68;--green:#54c49a;--red:#e27c7c;--blue:#80aee8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#1b2c46 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1120px;margin:auto;padding:30px 18px 60px}.top{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}.eyebrow{font-size:11px;letter-spacing:.16em;font-weight:800;color:var(--gold)}h1{font-size:clamp(30px,5vw,46px);line-height:1.08;margin:8px 0}.sub,.muted,.note{color:var(--muted)}.pill,.tag{border:1px solid var(--line);border-radius:99px;padding:6px 11px;color:var(--muted);font-size:12px;display:inline-block}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0}.panel{background:linear-gradient(145deg,#172438,#111b2b);border:1px solid var(--line);border-radius:16px;padding:17px}.metric small{color:var(--muted)}.metric strong{display:block;font-size:clamp(25px,4vw,36px);line-height:1.2;margin:7px 0}.metric .detail{font-size:12px;color:var(--muted)}
+.bar{height:8px;border-radius:99px;background:#2b3b52;overflow:hidden;margin-top:12px}.bar span{display:block;height:100%;background:var(--green);width:0}
+.section{margin-top:22px}.sectionhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}.sectionhead h2{margin:0;font-size:21px}
+.layout{display:grid;grid-template-columns:1.05fr .95fr;gap:12px}button,.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:9px 12px;border-radius:9px;font:inherit;font-weight:650;cursor:pointer}button:hover,.btn:hover{filter:brightness(1.15)}button.primary{background:var(--gold);color:#17202c;border-color:var(--gold)}button.danger{color:#ffc5c5;border-color:#744653}button:disabled{opacity:.4;cursor:not-allowed}
+.formrow{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:12px}label{display:grid;gap:5px;color:var(--muted);font-size:12px;flex:1;min-width:125px}input,select,textarea{width:100%;background:#0c1524;color:var(--text);border:1px solid var(--line);padding:10px;border-radius:8px;font:inherit;min-width:0}input[type=date]{min-width:145px}textarea{min-height:72px;resize:vertical}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:650}td:last-child{text-align:right}.result{font-weight:800}.win{color:var(--green)}.loss{color:var(--red)}.draw{color:var(--gold)}
+.history{max-height:480px;overflow:auto}.empty{padding:20px 0;color:var(--muted);text-align:center}.note{font-size:12px;margin-top:12px}.callout{border-left:3px solid var(--gold);padding:10px 13px;background:#2a261d;border-radius:0 9px 9px 0;color:#e8d9b7;font-size:13px}.tag.good{border-color:#327b62;color:#8ee2bd;background:#17372e}.tag.bad{border-color:#744653;color:#ffc5c5;background:#321f29}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#23344a;border:1px solid var(--line);border-radius:10px;padding:10px 14px;box-shadow:0 8px 30px #0008;display:none;z-index:5}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}}@media(max-width:480px){main{padding:20px 11px}.panel{padding:13px}.grid{gap:8px}.metric strong{font-size:27px}}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+ <div><div class="eyebrow">THE 60-GAME EXPERIMENT</div><h1>30+0 Game Tracker</h1><p class="sub">Record every game. Follow your results, rating movement and progress towards 60 games.</p></div>
+ <div class="pill">Chess.com · 30+0</div>
+</header>
+<section class="grid">
+ <div class="panel metric"><small>Games completed</small><strong id="games">0 / 60</strong><div class="bar"><span id="progress"></span></div><div class="detail" id="remaining">60 games remaining</div></div>
+ <div class="panel metric"><small>Wins</small><strong id="wins" class="win">0</strong><div class="detail" id="winRate">0% of games</div></div>
+ <div class="panel metric"><small>Losses</small><strong id="losses" class="loss">0</strong><div class="detail" id="lossRate">0% of games</div></div>
+ <div class="panel metric"><small>Draws</small><strong id="draws" class="draw">0</strong><div class="detail" id="drawRate">0% of games</div></div>
+</section>
+<section class="grid" style="margin-top:0">
+ <div class="panel metric"><small>Starting rating</small><strong>1671</strong><div class="detail">Your recorded Chess.com Rapid baseline</div></div>
+ <div class="panel metric"><small>Latest rating</small><strong id="latestRating">1671</strong><div class="detail" id="ratingDate">Baseline · no games logged</div></div>
+ <div class="panel metric"><small>Rating deviation</small><strong id="ratingDelta">±0</strong><div class="detail">Latest rating minus 1671</div></div>
+ <div class="panel metric"><small>Score percentage</small><strong id="score">—</strong><div class="detail">Wins + half of draws</div></div>
+</section>
+<section class="section layout">
+ <div class="panel">
+  <div class="sectionhead"><div><h2>Log a game</h2><div class="muted">Enter the result and your rating after the game.</div></div><span class="tag">30+0 only</span></div>
+  <form id="gameForm">
+   <div class="formrow">
+    <label>Date<input id="date" type="date" required></label>
+    <label>Result<select id="result" required><option value="W">Win</option><option value="L">Loss</option><option value="D">Draw</option></select></label>
+   </div>
+   <div class="formrow">
+    <label>Rating after game<input id="rating" type="number" min="0" max="5000" step="1" placeholder="e.g. 1684" required></label>
+    <label>Opponent (optional)<input id="opponent" type="text" maxlength="60" placeholder="Chess.com username"></label>
+   </div>
+   <div class="formrow"><label>Game link (optional)<input id="link" type="url" placeholder="https://www.chess.com/game/..."></label></div>
+   <div class="formrow"><label>Notes (optional)<textarea id="notes" maxlength="500" placeholder="Opening, critical moment, lesson learned…"></textarea></label></div>
+   <div class="formrow"><button class="primary" type="submit">Save game</button><button type="reset" id="resetForm">Clear</button></div>
+  </form>
+  <p class="note">Log games in the order you played them. The rating deviation is calculated from your 1671 starting reference; the latest recorded rating is used. If you don't know the post-game rating, check your Chess.com game history before saving.</p>
+ </div>
+ <div class="panel">
+  <div class="sectionhead"><div><h2>Experiment overview</h2><div class="muted">Your 60-game checkpoint</div></div></div>
+  <div class="callout">The aim is not just to accumulate games. Use the notes to capture a useful observation from selected games: a missed threat, an opening idea, a calculation error or a decision you handled well.</div>
+  <div style="margin-top:18px">
+   <div class="sectionhead"><strong>Results breakdown</strong><span class="muted" id="record">0–0–0</span></div>
+   <div class="bar" style="display:flex"><span id="winBar" style="background:var(--green);width:0"></span><span id="drawBar" style="background:var(--gold);width:0"></span><span id="lossBar" style="background:var(--red);width:0"></span></div>
+   <p class="note">Score = wins + ½ draws. Rating deviation = latest recorded rating − 1671. This is a simple change-from-baseline measure, not the formal Glicko rating-deviation statistic.</p>
+  </div>
+  <div class="actions" style="margin-top:18px">
+   <button id="exportBtn" class="primary" type="button">Export backup</button>
+   <label class="btn" for="importFile" style="display:inline-flex;align-items:center;justify-content:center;flex:0">Import backup</label><input id="importFile" type="file" accept="application/json" hidden>
+  </div>
+  <p class="note">Your entries save automatically in this browser. Export a backup regularly. Importing a backup replaces the entries currently stored in this browser.</p>
+ </div>
+</section>
+<section class="section panel">
+ <div class="sectionhead"><div><h2>Game history</h2><div class="muted">Most recent games appear first.</div></div><div class="actions"><span class="tag" id="entryCount">0 entries</span><button id="undoBtn" type="button" disabled>Undo last entry</button></div></div>
+ <div class="tablewrap history" id="history"><div class="empty">No games logged yet. Your first 30+0 game starts the record.</div></div>
+</section>
+<p class="note">This website is hosted on GitHub Pages. The website code lives in your GitHub repository; game records are stored locally in this browser unless you export and move a backup to another device.</p>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+(()=>{'use strict';
+const KEY='chess300GameTracker_v1',BASE=1671,TARGET=60;
+const $=id=>document.getElementById(id);
+let data=load();
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.version===1&&Array.isArray(x.games))return x}catch(e){}return{version:1,games:[]}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function toast(msg){const el=$('toast');el.textContent=msg;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2400)}
+function sorted(){return [...data.games].sort((a,b)=>a.date.localeCompare(b.date)||a.createdAt-b.createdAt)}
+function render(){
+ const gs=sorted(),n=gs.length,w=gs.filter(g=>g.result==='W').length,l=gs.filter(g=>g.result==='L').length,d=gs.filter(g=>g.result==='D').length;
+ const latest=gs.length?gs[gs.length-1]:null,score=n?((w+d/2)/n*100):0;
+ $('games').textContent=n+' / '+TARGET;$('progress').style.width=Math.min(100,n/TARGET*100)+'%';$('remaining').textContent=Math.max(0,TARGET-n)+' games remaining';
+ $('wins').textContent=w;$('losses').textContent=l;$('draws').textContent=d;
+ $('winRate').textContent=(n?w/n*100:0).toFixed(1)+'% of games';$('lossRate').textContent=(n?l/n*100:0).toFixed(1)+'% of games';$('drawRate').textContent=(n?d/n*100:0).toFixed(1)+'% of games';
+ $('latestRating').textContent=latest?latest.rating:BASE;$('ratingDate').textContent=latest?'After game on '+latest.date:'Baseline · no games logged';
+ const delta=latest?latest.rating-BASE:0;$('ratingDelta').textContent=(delta>0?'+':'')+delta;$('ratingDelta').style.color=delta>0?'var(--green)':delta<0?'var(--red)':'var(--text)';
+ $('score').textContent=n?score.toFixed(1)+'%':'—';$('record').textContent=w+'–'+l+'–'+d;
+ $('winBar').style.width=n?w/n*100+'%':'0';$('drawBar').style.width=n?d/n*100+'%':'0';$('lossBar').style.width=n?l/n*100+'%':'0';
+ $('entryCount').textContent=n+' entr'+(n===1?'y':'ies');$('undoBtn').disabled=!n;
+ $('history').innerHTML=gs.length?'<table><thead><tr><th>#</th><th>Date</th><th>Result</th><th>Rating after</th><th>Change vs 1671</th><th>Opponent / notes</th><th></th></tr></thead><tbody>'+gs.slice().reverse().map((g,i)=>{const dev=g.rating-BASE;return'<tr><td>'+(n-i)+'</td><td>'+esc(g.date)+'</td><td><span class="result '+(g.result==='W'?'win':g.result==='L'?'loss':'draw')+'">'+({W:'Win',L:'Loss',D:'Draw'}[g.result])+'</span></td><td>'+g.rating+'</td><td style="color:'+(dev>0?'var(--green)':dev<0?'var(--red)':'var(--muted)')+'">'+(dev>0?'+':'')+dev+'</td><td>'+ (g.link?'<a href="'+esc(g.link)+'" target="_blank" rel="noopener">Game</a> ':'')+esc(g.opponent||'')+(g.notes?'<div class="muted" style="white-space:normal;min-width:180px">'+esc(g.notes)+'</div>':'')+'</td><td><button class="danger" data-delete="'+g.id+'" type="button">Delete</button></td></tr>'}).join('')+'</tbody></table>':'<div class="empty">No games logged yet. Your first 30+0 game starts the record.</div>';
+}
+$('date').value=today();$('rating').value=BASE;
+$('gameForm').addEventListener('submit',e=>{e.preventDefault();const rating=Number($('rating').value),date=$('date').value,result=$('result').value,link=$('link').value.trim();if(!date||!Number.isInteger(rating)||rating<0||rating>5000){toast('Enter a valid date and whole-number rating.');return}if(link){try{const u=new URL(link);if(!['http:','https:'].includes(u.protocol))throw Error()}catch(e){toast('Enter a valid http or https game link.');return}}
+ data.games.push({id:String(Date.now())+'-'+Math.random().toString(36).slice(2,7),date,result,rating,opponent:$('opponent').value.trim(),link,notes:$('notes').value.trim(),createdAt:Date.now()});persist();$('gameForm').reset();$('date').value=today();$('rating').value=data.games[data.games.length-1].rating;toast('Game saved.');});
+$('history').addEventListener('click',e=>{const b=e.target.closest('[data-delete]');if(!b)return;const id=b.getAttribute('data-delete');if(!confirm('Delete this game entry?'))return;data.games=data.games.filter(g=>g.id!==id);persist();toast('Entry deleted.');});
+$('undoBtn').addEventListener('click',()=>{if(!data.games.length)return;if(!confirm('Undo the most recently added game?'))return;data.games.pop();persist();toast('Last entry removed.');});
+$('exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='30-0-game-tracker-backup-'+today()+'.json';a.click();URL.revokeObjectURL(url);toast('Backup exported.');});
+$('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(x.version!==1||!Array.isArray(x.games)||!x.games.every(g=>g&&['W','L','D'].includes(g.result)&&Number.isInteger(Number(g.rating))&&typeof g.date==='string'))throw Error();if(!confirm('Import '+x.games.length+' games? This replaces the current entries in this browser.'))return;data={version:1,games:x.games};persist();toast('Backup imported.')}catch(err){toast('That backup file is not valid.')}finally{e.target.value=''}});
+render();
+})();
+</script>
+</body>
+</html>
