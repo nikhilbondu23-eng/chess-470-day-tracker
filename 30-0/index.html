@@ -146,7 +146,7 @@ let pendingPgnFile=null,pendingPgnGames=[];
 function pgnCandidate(item,username){
  const t=item.tags,white=t.White||'',black=t.Black||'',isWhite=white.toLowerCase()===username,isBlack=black.toLowerCase()===username;
  if(isWhite===isBlack)return {error:'Player name does not match exactly one player in this game.'};
- const result=t.Result||((item.moves.match(/(1-0|0-1|1\\/2-1\\/2|\\*)\\s*$/)||[])[1]);
+ const result=t.Result||((item.moves.match(/(1-0|0-1|1\/2-1\/2|\*)\s*$/)||[])[1]);
  if(!result||result==='*')return {error:'This game is unfinished and has no final result.'};
  const mine=result==='1/2-1/2'?'D':(((isWhite&&result==='1-0')||(isBlack&&result==='0-1'))?'W':'L');
  const date=pgnGameDate(t.UTCDate||t.Date),opponent=isWhite?black:white,tc=t.TimeControl||'';
