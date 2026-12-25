@@ -71,7 +71,7 @@ main{max-width:1120px;margin:auto;padding:30px 18px 60px}.top{display:flex;justi
   <p class="note">Your entries save automatically in this browser. Export a backup regularly. Importing a backup replaces the entries currently stored in this browser.</p>
  </div>
 </section>
-<section class="section panel" id="pgnImport"><div class="sectionhead"><div><h2>PGN import & archive</h2><div class="muted">Import games into your history and retain the original PGN files.</div></div><span class="tag">Multiple files</span></div><div class="formrow"><label>Your player name in the PGN<input id="pgnUsername" type="text" value="blitz_griek2"></label><label>Choose PGN file(s)<input id="pgnFiles" type="file" accept=".pgn,.txt,text/plain" multiple></label></div><div class="formrow"><button class="primary" id="pgnImportBtn" type="button">Import PGN games</button></div><p class="note">Imported results are recorded from your perspective. PGN ratings are pre-game ratings, not confirmed post-game ratings, so imported games leave Rating after blank. Original files can be downloaded from the archive. Duplicate games are skipped.</p><div class="sectionhead" style="margin-top:22px"><strong>Archived PGN files</strong><span class="tag" id="pgnArchiveCount">0 files</span></div><div id="pgnArchiveList"><div class="empty">No PGN files archived yet.</div></div><div class="note" id="pgnStatus" aria-live="polite"></div></section><section class="section panel" id="notebook">
+<section class="section panel" id="pgnImport"><div class="sectionhead"><div><h2>PGN import & archive</h2><div class="muted">Import games into your history and retain the original PGN files.</div></div><span class="tag">Multiple files</span></div><div class="formrow"><label>Your player name in the PGN<input id="pgnUsername" type="text" value="blitz_griek2"></label><label>Choose one PGN file<input id="pgnFiles" type="file" accept=".pgn,.txt,text/plain"></label></div><div class="formrow"><label>Choose the game to import<select id="pgnGameSelect" disabled><option value="">Select a PGN file first</option></select></label></div><div class="formrow"><button class="primary" id="pgnImportBtn" type="button" disabled>Import selected game</button></div><p class="note">A Chess.com archive can contain many games. Choose one game from the list to import only that game. The original PGN file is archived separately. PGN ratings are pre-game ratings, so imported games leave Rating after blank. Duplicate games are skipped.</p><div class="sectionhead" style="margin-top:22px"><strong>Archived PGN files</strong><span class="tag" id="pgnArchiveCount">0 files</span></div><div id="pgnArchiveList"><div class="empty">No PGN files archived yet.</div></div><div class="note" id="pgnStatus" aria-live="polite"></div></section><section class="section panel" id="notebook">
  <div class="sectionhead"><div><h2>Chess notebook</h2><div class="muted">General observations, ideas and reflections — independent of individual game entries.</div></div><span class="tag">Ongoing notes</span></div>
  <form id="noteForm">
   <div class="formrow"><label>Date<input id="noteDate" type="date" required></label></div>
@@ -142,37 +142,66 @@ function renderPgnArchive(){
  const files=data.pgnFiles||[];$('pgnArchiveCount').textContent=files.length+' file'+(files.length===1?'':'s');
  $('pgnArchiveList').innerHTML=files.length?'<div style="display:grid;gap:9px">'+files.map(f=>'<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px"><div><strong>'+esc(f.name)+'</strong><div class="muted">'+esc(f.importedAt)+' · '+f.games+' games</div></div><div class="actions"><button type="button" data-pgn-download="'+esc(f.id)+'">Download PGN</button><button type="button" class="danger" data-pgn-delete="'+esc(f.id)+'">Delete archive</button></div></div>').join('')+'</div>':'<div class="empty">No PGN files archived yet.</div>';
 }
-$('pgnImportBtn').addEventListener('click',async()=>{
- const files=Array.from($('pgnFiles').files||[]),username=$('pgnUsername').value.trim().toLowerCase();
- if(!files.length){toast('Choose at least one PGN file.');return;}
- if(!username){toast('Enter your player name as it appears in the PGN.');return;}
- let added=0,skipped=0,archived=0;const errors=[];
- if(!Array.isArray(data.pgnFiles))data.pgnFiles=[];
- for(const file of files){
-  if(file.size>1500000){errors.push(file.name+': over 1.5 MB, skipped.');continue;}
-  const raw=await file.text();if(!raw.trim()){errors.push(file.name+': empty file.');continue;}
-  if(data.pgnFiles.some(x=>x.name===file.name&&x.content===raw)){skipped++;continue;}
-  const games=parsePgnGames(raw);if(!games.length){errors.push(file.name+': no PGN games found.');continue;}
-  const archiveId='pgn-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);let inFile=0;
-  for(const item of games){
-   const t=item.tags,white=t.White||'',black=t.Black||'',isWhite=white.toLowerCase()===username,isBlack=black.toLowerCase()===username;
-   if(isWhite===isBlack){skipped++;continue;}
-   const result=t.Result||((item.moves.match(/(1-0|0-1|1\/2-1\/2|\*)\s*$/)||[])[1]);
-   if(!result||result==='*'){skipped++;continue;}
-   const mine=result==='1/2-1/2'?'D':(((isWhite&&result==='1-0')||(isBlack&&result==='0-1'))?'W':'L');
-   const date=pgnGameDate(t.UTCDate||t.Date),opponent=isWhite?black:white,tc=t.TimeControl||'';
-   const g={id:archiveId+'-'+inFile,date,result:mine,rating:null,opponent,link:(t.Link||t.URL||'').startsWith('http')?(t.Link||t.URL):'',notes:'Imported from '+file.name,createdAt:Date.now()+inFile,source:'pgn',pgnArchiveId:archiveId,white,black,pgnResult:result,timeControl:tc,whiteElo:t.WhiteElo||'',blackElo:t.BlackElo||''};
-   g.pgnFingerprint=pgnKey(g);
-   if(data.games.some(old=>old.pgnFingerprint===g.pgnFingerprint)){skipped++;continue;}
-   data.games.push(g);inFile++;added++;
-  }
+let pendingPgnFile=null,pendingPgnGames=[];
+function pgnCandidate(item,username){
+ const t=item.tags,white=t.White||'',black=t.Black||'',isWhite=white.toLowerCase()===username,isBlack=black.toLowerCase()===username;
+ if(isWhite===isBlack)return {error:'Player name does not match exactly one player in this game.'};
+ const result=t.Result||((item.moves.match(/(1-0|0-1|1\\/2-1\\/2|\\*)\\s*$/)||[])[1]);
+ if(!result||result==='*')return {error:'This game is unfinished and has no final result.'};
+ const mine=result==='1/2-1/2'?'D':(((isWhite&&result==='1-0')||(isBlack&&result==='0-1'))?'W':'L');
+ const date=pgnGameDate(t.UTCDate||t.Date),opponent=isWhite?black:white,tc=t.TimeControl||'';
+ const g={date,result:mine,rating:null,opponent,link:(t.Link||t.URL||'').startsWith('http')?(t.Link||t.URL):'',notes:'Imported from '+(pendingPgnFile?.name||'PGN file'),createdAt:Date.now(),source:'pgn',white,black,pgnResult:result,timeControl:tc,whiteElo:t.WhiteElo||'',blackElo:t.BlackElo||''};
+ g.pgnFingerprint=pgnKey(g);return {game:g,label:date+' · '+(opponent||'Unknown opponent')+' · '+({W:'Win',L:'Loss',D:'Draw'}[mine])};
+}
+$('pgnFiles').addEventListener('change',async()=>{
+ pendingPgnFile=null;pendingPgnGames=[];
+ const file=$('pgnFiles').files?.[0],select=$('pgnGameSelect'),button=$('pgnImportBtn');
+ select.innerHTML='<option value="">Reading PGN file…</option>';select.disabled=true;button.disabled=true;
+ if(!file){select.innerHTML='<option value="">Select a PGN file first</option>';return;}
+ if(file.size>1500000){select.innerHTML='<option value="">File exceeds 1.5 MB limit</option>';$('pgnStatus').textContent='This PGN file is too large to import/archive in the browser.';return;}
+ const raw=await file.text(),games=parsePgnGames(raw);
+ if(!raw.trim()||!games.length){select.innerHTML='<option value="">No PGN games found</option>';$('pgnStatus').textContent='No games were found in this file.';return;}
+ pendingPgnFile={file,raw};
+ const username=$('pgnUsername').value.trim().toLowerCase();
+ select.innerHTML='<option value="">Choose one game…</option>'+games.map((item,i)=>{
+  const candidate=pgnCandidate(item,username),t=item.tags;
+  const date=pgnGameDate(t.UTCDate||t.Date),white=t.White||'White',black=t.Black||'Black',res=t.Result||'unfinished';
+  const label=date+' · '+white+' vs '+black+' · '+res+(candidate.error?' · '+candidate.error:'');
+  return '<option value="'+i+'">'+esc(label)+'</option>';
+ }).join('');
+ pendingPgnGames=games;select.disabled=false;
+ $('pgnStatus').textContent=games.length+' games found. Select exactly one game to import.';
+});
+$('pgnUsername').addEventListener('input',()=>{
+ if(!$('pgnFiles').files?.length)return;
+ $('pgnFiles').dispatchEvent(new Event('change'));
+});
+$('pgnGameSelect').addEventListener('change',()=>{
+ $('pgnImportBtn').disabled=$('pgnGameSelect').value==='';
+});
+$('pgnImportBtn').addEventListener('click',()=>{
+ if(!pendingPgnFile||!pendingPgnGames.length){toast('Choose a PGN file first.');return;}
+ const username=$('pgnUsername').value.trim().toLowerCase(),idx=Number($('pgnGameSelect').value);
+ if(!username||!Number.isInteger(idx)||!pendingPgnGames[idx]){toast('Choose one game to import.');return;}
+ const candidate=pgnCandidate(pendingPgnGames[idx],username);
+ if(candidate.error){toast(candidate.error);$('pgnStatus').textContent=candidate.error;return;}
+ const raw=pendingPgnFile.raw,file=pendingPgnFile.file,g=candidate.game;
+ if(data.games.some(old=>old.pgnFingerprint===g.pgnFingerprint)){toast('That game is already in your history.');return;}
+ const alreadyArchived=data.pgnFiles.some(x=>x.name===file.name&&x.content===raw);
+ if(!alreadyArchived){
   const stored=(data.pgnFiles||[]).reduce((sum,x)=>sum+(x.content||'').length,0)+raw.length;
-  if(stored>2800000){data.games=data.games.filter(g=>g.pgnArchiveId!==archiveId);added-=inFile;errors.push(file.name+': browser archive storage limit reached.');continue;}
-  data.pgnFiles.push({id:archiveId,name:file.name,content:raw,importedAt:today(),games:games.length});archived++;
+  if(stored>2800000){toast('Browser archive storage limit reached.');return;}
+  const archiveId='pgn-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
+  data.pgnFiles.push({id:archiveId,name:file.name,content:raw,importedAt:today(),games:pendingPgnGames.length});
+  g.pgnArchiveId=archiveId;
  }
- try{persist();renderPgnArchive();}catch(err){toast('Browser storage is full. Export a backup and remove large PGN archives.');return;}
- $('pgnFiles').value='';const message='Imported '+added+' games; skipped '+skipped+' (duplicates, unfinished games or player-name mismatch); archived '+archived+' files. '+errors.join(' ');
- $('pgnStatus').textContent=message;toast('PGN import complete.');
+ g.id='pgn-game-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
+ data.games.push(g);
+ try{persist();}catch(err){data.games.pop();toast('Browser storage is full. Export a backup and remove large PGN archives.');return;}
+ $('pgnFiles').value='';pendingPgnFile=null;pendingPgnGames=[];
+ $('pgnGameSelect').innerHTML='<option value="">Select a PGN file first</option>';$('pgnGameSelect').disabled=true;$('pgnImportBtn').disabled=true;
+ $('pgnStatus').textContent='Imported exactly one game: '+g.date+' vs '+g.opponent+'. The original PGN file '+(alreadyArchived?'was already':'has been')+' retained in the archive.';
+ toast('One selected game imported.');
 });
 $('pgnArchiveList').addEventListener('click',e=>{
  const dl=e.target.closest('[data-pgn-download]');
