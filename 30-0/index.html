@@ -134,7 +134,7 @@ function parsePgnGames(raw){
  flush();return out;
 }
 function pgnGameDate(t){
- if(!t||!/^\\d{4}\.\\d{2}\.\\d{2}$/.test(t))return today();
+ if(!t||!/^\d{4}\.\d{2}\.\d{2}$/.test(t))return today();
  return t.replace(/\./g,'-');
 }
 function pgnKey(g){return [g.date,g.white,g.black,g.pgnResult,g.timeControl||''].join('|').toLowerCase();}
@@ -187,7 +187,7 @@ $('gameForm').addEventListener('submit',e=>{e.preventDefault();const rating=Numb
 $('history').addEventListener('click',e=>{const b=e.target.closest('[data-delete]');if(!b)return;const id=b.getAttribute('data-delete');if(!confirm('Delete this game entry?'))return;data.games=data.games.filter(g=>g.id!==id);persist();toast('Entry deleted.');});
 $('undoBtn').addEventListener('click',()=>{if(!data.games.length)return;if(!confirm('Undo the most recently added game?'))return;data.games.pop();persist();toast('Last entry removed.');});
 $('exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='30-0-game-tracker-backup-'+today()+'.json';a.click();URL.revokeObjectURL(url);toast('Backup exported.');});
-$('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(x.version!==1||!Array.isArray(x.games)||!x.games.every(g=>g&&['W','L','D'].includes(g.result)&&Number.isInteger(Number(g.rating))&&typeof g.date==='string'))throw Error();if(!confirm('Import '+x.games.length+' games? This replaces the current entries in this browser.'))return;data={version:1,games:x.games};persist();toast('Backup imported.')}catch(err){toast('That backup file is not valid.')}finally{e.target.value=''}});
+$('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(x.version!==1||!Array.isArray(x.games)||!x.games.every(g=>g&&['W','L','D'].includes(g.result)&&(g.rating===null||g.rating===undefined||g.rating===''||Number.isInteger(Number(g.rating)))&&typeof g.date==='string'))throw Error();if(!confirm('Import '+x.games.length+' games? This replaces the current entries in this browser.'))return;data={version:1,games:x.games,notes:Array.isArray(x.notes)?x.notes:[],pgnFiles:Array.isArray(x.pgnFiles)?x.pgnFiles:[]};persist();toast('Backup imported.')}catch(err){toast('That backup file is not valid.')}finally{e.target.value=''}});
 render();
 })();
 </script>
