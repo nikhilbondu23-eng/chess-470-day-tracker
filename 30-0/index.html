@@ -32,6 +32,16 @@ main{max-width:1120px;margin:auto;padding:30px 18px 60px}.top{display:flex;justi
  <div class="bar" style="height:12px"><span id="capablancaProgress" style="width:0;background:var(--gold)"></span></div>
  <p class="note" id="capablancaMessage">Every game recorded in your tracker counts toward this milestone.</p>
 </section>
+<section class="panel" id="dateGoal" style="margin:14px 0 22px;border-color:#466487;background:linear-gradient(120deg,#172b43,#141f31)">
+ <div class="sectionhead"><div><div class="eyebrow" style="color:var(--blue)">TIME MILESTONE</div><h2 style="margin:5px 0 2px">Countdown to 31 December 2027</h2><div class="muted">Counting down to the end of 31 December, in India Standard Time (IST).</div></div><span class="tag" id="dateGoalStatus">Counting down</span></div>
+ <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;text-align:center">
+  <div style="background:#0c1524;border:1px solid var(--line);border-radius:11px;padding:12px 5px"><strong id="dateDays" style="display:block;font-size:clamp(27px,5vw,42px);line-height:1.15;font-variant-numeric:tabular-nums">—</strong><span class="muted">Days</span></div>
+  <div style="background:#0c1524;border:1px solid var(--line);border-radius:11px;padding:12px 5px"><strong id="dateHours" style="display:block;font-size:clamp(27px,5vw,42px);line-height:1.15;font-variant-numeric:tabular-nums">—</strong><span class="muted">Hours</span></div>
+  <div style="background:#0c1524;border:1px solid var(--line);border-radius:11px;padding:12px 5px"><strong id="dateMinutes" style="display:block;font-size:clamp(27px,5vw,42px);line-height:1.15;font-variant-numeric:tabular-nums">—</strong><span class="muted">Minutes</span></div>
+  <div style="background:#0c1524;border:1px solid var(--line);border-radius:11px;padding:12px 5px"><strong id="dateSeconds" style="display:block;font-size:clamp(27px,5vw,42px);line-height:1.15;font-variant-numeric:tabular-nums">—</strong><span class="muted">Seconds</span></div>
+ </div>
+ <p class="note" id="dateGoalMessage">This countdown updates automatically while the tracker is open.</p>
+</section>
 <section class="grid">
  <div class="panel metric"><small>Total games played</small><strong id="games">0</strong><div class="detail">Unlimited game history</div></div>
  <div class="panel metric"><small>Wins</small><strong id="wins" class="win">0</strong><div class="detail" id="winRate">0% of games</div></div>
@@ -105,6 +115,20 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function toast(msg){const el=$('toast');el.textContent=msg;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2400)}
 function sorted(){return [...data.games].sort((a,b)=>a.date.localeCompare(b.date)||a.createdAt-b.createdAt)}
+const DATE_GOAL=Date.parse('2028-01-01T00:00:00+05:30');
+function updateDateCountdown(){
+ const remaining=Math.max(0,DATE_GOAL-Date.now());
+ const totalSeconds=Math.floor(remaining/1000);
+ const days=Math.floor(totalSeconds/86400),hours=Math.floor(totalSeconds%86400/3600),minutes=Math.floor(totalSeconds%3600/60),seconds=totalSeconds%60;
+ $('dateDays').textContent=days.toLocaleString('en-IN');
+ $('dateHours').textContent=String(hours).padStart(2,'0');
+ $('dateMinutes').textContent=String(minutes).padStart(2,'0');
+ $('dateSeconds').textContent=String(seconds).padStart(2,'0');
+ const reached=remaining===0;
+ $('dateGoalStatus').textContent=reached?'Date reached':'Counting down';
+ $('dateGoalStatus').className='tag'+(reached?' good':'');
+ $('dateGoalMessage').textContent=reached?'31 December 2027 has ended.':'The countdown reaches zero at midnight on 1 January 2028 (IST), the end of 31 December 2027.';
+}
 function render(){
  renderNotes();
  renderPgnArchive();
@@ -232,6 +256,8 @@ $('deleteAllBtn').addEventListener('click',()=>{if(!data.games.length)return;if(
 $('exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='30-0-game-tracker-backup-'+today()+'.json';a.click();URL.revokeObjectURL(url);toast('Backup exported.');});
 $('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(x.version!==1||!Array.isArray(x.games)||!x.games.every(g=>g&&['W','L','D'].includes(g.result)&&(g.rating===null||g.rating===undefined||g.rating===''||Number.isInteger(Number(g.rating)))&&typeof g.date==='string'))throw Error();if(!confirm('Import '+x.games.length+' games? This replaces the current entries in this browser.'))return;data={version:1,games:x.games,notes:Array.isArray(x.notes)?x.notes:[],pgnFiles:Array.isArray(x.pgnFiles)?x.pgnFiles:[]};persist();toast('Backup imported.')}catch(err){toast('That backup file is not valid.')}finally{e.target.value=''}});
 render();
+updateDateCountdown();
+setInterval(updateDateCountdown,1000);
 })();
 </script>
 </body>
