@@ -15,9 +15,9 @@ main{max-width:1120px;margin:auto;padding:30px 18px 60px}.top{display:flex;justi
 .layout{display:grid;grid-template-columns:1.05fr .95fr;gap:12px}button,.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:9px 12px;border-radius:9px;font:inherit;font-weight:650;cursor:pointer}button:hover,.btn:hover{filter:brightness(1.15)}button.primary{background:var(--gold);color:#17202c;border-color:var(--gold)}button.danger{color:#ffc5c5;border-color:#744653}button:disabled{opacity:.4;cursor:not-allowed}
 .formrow{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:12px}label{display:grid;gap:5px;color:var(--muted);font-size:12px;flex:1;min-width:125px}input,select,textarea{width:100%;background:#0c1524;color:var(--text);border:1px solid var(--line);padding:10px;border-radius:8px;font:inherit;min-width:0}input[type=date]{min-width:145px}textarea{min-height:72px;resize:vertical}
 .actions{display:flex;gap:8px;flex-wrap:wrap}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:650}td:last-child{text-align:right}.result{font-weight:800}.win{color:var(--green)}.loss{color:var(--red)}.draw{color:var(--gold)}
-.history{max-height:480px;overflow:auto}.empty{padding:20px 0;color:var(--muted);text-align:center}.note{font-size:12px;margin-top:12px}.callout{border-left:3px solid var(--gold);padding:10px 13px;background:#2a261d;border-radius:0 9px 9px 0;color:#e8d9b7;font-size:13px}.tag.good{border-color:#327b62;color:#8ee2bd;background:#17372e}.tag.bad{border-color:#744653;color:#ffc5c5;background:#321f29}
+.history{max-height:480px;overflow:auto}.empty{padding:20px 0;color:var(--muted);text-align:center}.note{font-size:12px;margin-top:12px}.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.calhead,.calday{min-width:0;text-align:center}.calhead{font-size:11px;color:var(--muted);padding:4px 0}.calday{min-height:76px;background:#0c1524;border:1px solid var(--line);border-radius:9px;padding:7px 3px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px}.calday .num{font-size:12px;color:var(--muted)}.calday .count{font-size:17px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}.calday .unit{font-size:10px;color:var(--muted)}.calday.met{border-color:#327b62;background:#17372e}.calday.met .count{color:#8ee2bd}.calday.partial{border-color:#8a7045}.calday.partial .count{color:var(--gold)}.calday.today{outline:2px solid var(--blue);outline-offset:1px}.calday.future{opacity:.58}.calday.outside{visibility:hidden}.calendar-legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:11px}.legend-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.insurance-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.insurance-stat{background:#0c1524;border:1px solid var(--line);border-radius:11px;padding:12px}.insurance-stat strong{display:block;font-size:clamp(24px,4vw,34px);line-height:1.2;margin:4px 0}.callout{border-left:3px solid var(--gold);padding:10px 13px;background:#2a261d;border-radius:0 9px 9px 0;color:#e8d9b7;font-size:13px}.tag.good{border-color:#327b62;color:#8ee2bd;background:#17372e}.tag.bad{border-color:#744653;color:#ffc5c5;background:#321f29}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#23344a;border:1px solid var(--line);border-radius:10px;padding:10px 14px;box-shadow:0 8px 30px #0008;display:none;z-index:5}
-@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}}@media(max-width:480px){main{padding:20px 11px}.panel{padding:13px}.grid{gap:8px}.metric strong{font-size:27px}}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}}@media(max-width:520px){.calendar{gap:3px}.calday{min-height:62px;padding:5px 1px}.calday .count{font-size:14px}.calday .unit{font-size:9px}.insurance-grid{grid-template-columns:1fr 1fr}.insurance-stat:last-child{grid-column:1/-1}}@media(max-width:480px){main{padding:20px 11px}.panel{padding:13px}.grid{gap:8px}.metric strong{font-size:27px}}
 </style>
 </head>
 <body>
@@ -41,6 +41,22 @@ main{max-width:1120px;margin:auto;padding:30px 18px 60px}.top{display:flex;justi
   <div style="background:#0c1524;border:1px solid var(--line);border-radius:11px;padding:12px 5px"><strong id="dateSeconds" style="display:block;font-size:clamp(27px,5vw,42px);line-height:1.15;font-variant-numeric:tabular-nums">—</strong><span class="muted">Seconds</span></div>
  </div>
  <p class="note" id="dateGoalMessage">This countdown updates automatically while the tracker is open.</p>
+</section>
+<section class="section panel" id="insurancePanel" style="border-color:#327b62">
+ <div class="sectionhead"><div><div class="eyebrow" style="color:var(--green)">FLEXIBILITY RESERVE</div><h2 style="margin:5px 0 2px">Insurance bank</h2><div class="muted">A surplus above five games on one day can cover a shortfall on another.</div></div><span class="tag" id="insuranceStatus">Building reserve</span></div>
+ <div class="insurance-grid">
+  <div class="insurance-stat"><small class="muted">Games banked</small><strong id="insuranceBank" style="color:var(--green)">0</strong><span class="muted" style="font-size:11px">Available reserve</span></div>
+  <div class="insurance-stat"><small class="muted">Pace shortfall</small><strong id="insuranceGap">0</strong><span class="muted" style="font-size:11px">Only if reserve is exhausted</span></div>
+  <div class="insurance-stat"><small class="muted">Today's games</small><strong id="todayGames">0</strong><span class="muted" style="font-size:11px">Target: 5</span></div>
+ </div>
+ <p class="note" id="insuranceExplanation">Each game above five adds one reserve game. A completed day below five uses the reserve. Today's target is not treated as missed until the day is over.</p>
+</section>
+<section class="section panel" id="gameCalendar">
+ <div class="sectionhead"><div><h2>Daily game calendar</h2><div class="muted">Games recorded on each day of the 200-day challenge.</div></div><span class="tag">5-game daily baseline</span></div>
+ <div class="sectionhead"><div class="actions"><button type="button" id="calendarPrev" aria-label="Previous month">←</button><strong id="calendarMonth">December 2026</strong><button type="button" id="calendarNext" aria-label="Next month">→</button></div><span class="muted" id="calendarMonthSummary"></span></div>
+ <div class="calendar" id="calendarGrid" aria-label="Daily game calendar"></div>
+ <div class="calendar-legend" style="margin-top:12px"><span><i class="legend-dot" style="background:var(--green)"></i>5 or more</span><span><i class="legend-dot" style="background:var(--gold)"></i>1–4 games</span><span><i class="legend-dot" style="background:var(--line)"></i>No games recorded</span><span><i class="legend-dot" style="background:var(--blue)"></i>Today</span></div>
+ <p class="note">The calendar counts every game entry by its recorded date, including individually imported PGN games. Deleting an entry also updates that day's count and the insurance bank.</p>
 </section>
 <section class="grid">
  <div class="panel metric"><small>Total games played</small><strong id="games">0</strong><div class="detail">Unlimited game history</div></div>
@@ -116,6 +132,41 @@ function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 function toast(msg){const el=$('toast');el.textContent=msg;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2400)}
 function sorted(){return [...data.games].sort((a,b)=>a.date.localeCompare(b.date)||a.createdAt-b.createdAt)}
 const DATE_GOAL=Date.parse('2027-07-13T19:29:00+05:30');
+const CHALLENGE_START='2026-12-25',CHALLENGE_DAYS=200,DAILY_TARGET=5;
+const DAY_MS=86400000,utcDate=s=>new Date(s+'T00:00:00Z'),dateKey=d=>d.toISOString().slice(0,10),addDays=(s,n)=>dateKey(new Date(utcDate(s).getTime()+n*DAY_MS));
+const CHALLENGE_END=addDays(CHALLENGE_START,CHALLENGE_DAYS-1);
+let calendarMonth=utcDate(CHALLENGE_START);calendarMonth.setUTCDate(1);
+function monthName(d){return d.toLocaleDateString('en-IN',{month:'long',year:'numeric',timeZone:'UTC'})}
+function renderCalendar(){
+ const counts={};for(const g of data.games){if(g.date)counts[g.date]=(counts[g.date]||0)+1;}
+ const now=today(),monthStart=dateKey(calendarMonth),year=calendarMonth.getUTCFullYear(),month=calendarMonth.getUTCMonth();
+ const first=new Date(Date.UTC(year,month,1)),daysInMonth=new Date(Date.UTC(year,month+1,0)).getUTCDate(),offset=first.getUTCDay();
+ let html=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>'<div class="calhead">'+x+'</div>').join('');
+ for(let i=0;i<offset;i++)html+='<div class="calday outside"></div>';
+ let monthGames=0,monthTargetDays=0,monthDays=0;
+ for(let day=1;day<=daysInMonth;day++){
+  const date=dateKey(new Date(Date.UTC(year,month,day))),inside=date>=CHALLENGE_START&&date<=CHALLENGE_END,count=counts[date]||0,future=date>now;
+  if(inside){monthGames+=count;monthDays++;if(date<=now)monthTargetDays++;}
+  const cls=['calday',inside?'':'outside',inside&&count>=DAILY_TARGET?'met':inside&&count>0?'partial':'',date===now?'today':'',future?'future':''].filter(Boolean).join(' ');
+  const countText=!inside?'':future&&count===0?'—':String(count);
+  const unit=!inside?'':future&&count===0?'future':count===1?'game':'games';
+  html+='<div class="'+cls+'"'+(inside?' title="'+date+': '+count+' game'+(count===1?'':'s')+' recorded"':'')+'><span class="num">'+day+'</span><span class="count">'+countText+'</span><span class="unit">'+unit+'</span></div>';
+ }
+ $('calendarGrid').innerHTML=html;$('calendarMonth').textContent=monthName(calendarMonth);
+ $('calendarMonthSummary').textContent=monthGames+' games logged · '+monthDays+' challenge days';
+ const minMonth=utcDate(CHALLENGE_START);minMonth.setUTCDate(1);const maxMonth=utcDate(CHALLENGE_END);maxMonth.setUTCDate(1);
+ const current=calendarMonth.getTime();$('calendarPrev').disabled=current<=minMonth.getTime();$('calendarNext').disabled=current>=maxMonth.getTime();
+ const currentGames=counts[now]||0;
+ let completedThrough=addDays(now,-1);if(completedThrough>CHALLENGE_END)completedThrough=CHALLENGE_END;
+ let balance=0;
+ if(now>CHALLENGE_START){const last=completedThrough<CHALLENGE_START?null:completedThrough; if(last){for(let d=CHALLENGE_START;d<=last;d=addDays(d,1))balance+=(counts[d]||0)-DAILY_TARGET;}}
+ if(now>=CHALLENGE_START&&now<=CHALLENGE_END)balance+=Math.max(0,currentGames-DAILY_TARGET);
+ const bank=Math.max(0,balance),gap=Math.max(0,-balance);
+ $('insuranceBank').textContent=bank.toLocaleString('en-IN');$('insuranceGap').textContent=gap.toLocaleString('en-IN');$('todayGames').textContent=currentGames.toLocaleString('en-IN');
+ $('insuranceStatus').textContent=bank>0?'Reserve available':gap>0?'Reserve exhausted':'No surplus yet';
+ $('insuranceStatus').className='tag'+(bank>0?' good':gap>0?' bad':'');
+ $('insuranceExplanation').textContent=bank>0?'You have '+bank+' game'+(bank===1?'':'s')+' banked. A future day with fewer than five games can draw on this reserve without creating a catch-up obligation.':gap>0?'The reserve is currently exhausted, with a '+gap+'-game pace gap against completed days. Extra games can rebuild the reserve when you feel like playing.': 'No reserve has accumulated yet. Once you play more than five games in a day, the extras are banked. Today is not counted as a shortfall until it ends.';
+}
 function updateDateCountdown(){
  const remaining=Math.max(0,DATE_GOAL-Date.now());
  const totalSeconds=Math.floor(remaining/1000);
@@ -132,6 +183,7 @@ function updateDateCountdown(){
 function render(){
  renderNotes();
  renderPgnArchive();
+ renderCalendar();
  const gs=sorted(),n=gs.length,w=gs.filter(g=>g.result==='W').length,l=gs.filter(g=>g.result==='L').length,d=gs.filter(g=>g.result==='D').length;
  const latest=[...gs].reverse().find(g=>g.rating!==null&&g.rating!==undefined&&g.rating!==''&&Number.isFinite(Number(g.rating))),score=n?((w+d/2)/n*100):0;
  const goal=1000,remaining=Math.max(0,goal-n),progress=Math.min(100,n/goal*100),complete=remaining===0;
@@ -255,6 +307,8 @@ $('undoBtn').addEventListener('click',()=>{if(!data.games.length)return;if(!conf
 $('deleteAllBtn').addEventListener('click',()=>{if(!data.games.length)return;if(!confirm('Delete ALL '+data.games.length+' game-history entries? This cannot be undone. Your Chess Notebook and archived PGN files will be kept.'))return;data.games=[];persist();toast('All game-history entries deleted.');});
 $('exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='30-0-game-tracker-backup-'+today()+'.json';a.click();URL.revokeObjectURL(url);toast('Backup exported.');});
 $('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(x.version!==1||!Array.isArray(x.games)||!x.games.every(g=>g&&['W','L','D'].includes(g.result)&&(g.rating===null||g.rating===undefined||g.rating===''||Number.isInteger(Number(g.rating)))&&typeof g.date==='string'))throw Error();if(!confirm('Import '+x.games.length+' games? This replaces the current entries in this browser.'))return;data={version:1,games:x.games,notes:Array.isArray(x.notes)?x.notes:[],pgnFiles:Array.isArray(x.pgnFiles)?x.pgnFiles:[]};persist();toast('Backup imported.')}catch(err){toast('That backup file is not valid.')}finally{e.target.value=''}});
+$('calendarPrev').addEventListener('click',()=>{calendarMonth.setUTCMonth(calendarMonth.getUTCMonth()-1);renderCalendar();});
+$('calendarNext').addEventListener('click',()=>{calendarMonth.setUTCMonth(calendarMonth.getUTCMonth()+1);renderCalendar();});
 render();
 updateDateCountdown();
 setInterval(updateDateCountdown,1000);
