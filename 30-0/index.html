@@ -107,6 +107,7 @@ main{max-width:1120px;margin:auto;padding:30px 18px 60px}.top{display:flex;justi
   </div>
   <div class="actions" style="margin-top:18px">
    <button id="exportBtn" class="primary" type="button">Export backup</button>
+    <button id="resetTrackerBtn" class="danger" type="button">Reset entire tracker to zero</button>
    <label class="btn" for="importFile" style="display:inline-flex;align-items:center;justify-content:center;flex:0">Import backup</label><input id="importFile" type="file" accept="application/json" hidden>
   </div>
   <p class="note">Your entries save automatically in this browser. Export a backup regularly. Importing a backup replaces the entries currently stored in this browser.</p>
@@ -331,7 +332,7 @@ async function syncChessCom(){
    for(const game of archive.games||[]){
     const tc=String(game.time_control||pgnTag(game.pgn,'TimeControl')||'');
     if((tc!=='1800'&&tc!=='1800+0')||game.rules&&game.rules!=='chess')continue;
-    const date=chessComDate(game,game.pgn);if(date<CHESSCOM_START)continue;
+    const date=chessComDate(game,game.pgn);if(date<CHESSCOM_START)continue;if(data.syncCutoff&&Number(game.end_time||0)<data.syncCutoff)continue;
     checked++;const result=chessComResult(game,username,game.pgn);if(!result)continue;
     const fingerprint=chessComFingerprint(game,game.pgn,username),url=game.url||'';
     if(existing.has(fingerprint)||url&&existing.has(url))continue;
@@ -361,6 +362,7 @@ $('history').addEventListener('click',e=>{const b=e.target.closest('[data-delete
 $('undoBtn').addEventListener('click',()=>{if(!data.games.length)return;if(!confirm('Undo the most recently added game?'))return;data.games.pop();persist();toast('Last entry removed.');});
 $('deleteAllBtn').addEventListener('click',()=>{if(!data.games.length)return;if(!confirm('Delete ALL '+data.games.length+' game-history entries? This cannot be undone. Your Chess Notebook and archived PGN files will be kept.'))return;data.games=[];persist();toast('All game-history entries deleted.');});
 $('exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='30-0-game-tracker-backup-'+today()+'.json';a.click();URL.revokeObjectURL(url);toast('Backup exported.');});
+ $('resetTrackerBtn').addEventListener('click',()=>{if(!confirm('RESET THE ENTIRE 30+0 TRACKER? This permanently clears all game entries, wins, losses, draws, rating history, notes, archived PGN files and saved live-rating data in this browser. The tracker will start fresh from this moment; older Chess.com games will not be imported again. This cannot be undone.'))return;syncRunning=false;clearTimeout(syncTimer);$('syncStart').disabled=false;$('syncStop').disabled=true;$('syncUsername').disabled=false;data={version:1,games:[],notes:[],pgnFiles:[],syncCutoff:Math.floor(Date.now()/1000)};localStorage.removeItem(KEY);persist();renderPgnArchive();$('notebookList').innerHTML='<div class="empty">No notes yet.</div>';toast('Tracker reset. All statistics are now zero.');syncLog('Tracker reset. Automatic sync is stopped. Click Start automatic sync when you are ready to begin again.');});
 $('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(x.version!==1||!Array.isArray(x.games)||!x.games.every(g=>g&&['W','L','D'].includes(g.result)&&(g.rating===null||g.rating===undefined||g.rating===''||Number.isInteger(Number(g.rating)))&&typeof g.date==='string'))throw Error();if(!confirm('Import '+x.games.length+' games? This replaces the current entries in this browser.'))return;data={version:1,games:x.games,notes:Array.isArray(x.notes)?x.notes:[],pgnFiles:Array.isArray(x.pgnFiles)?x.pgnFiles:[]};persist();toast('Backup imported.')}catch(err){toast('That backup file is not valid.')}finally{e.target.value=''}});
 $('calendarPrev').addEventListener('click',()=>{calendarMonth.setUTCMonth(calendarMonth.getUTCMonth()-1);renderCalendar();});
 $('calendarNext').addEventListener('click',()=>{calendarMonth.setUTCMonth(calendarMonth.getUTCMonth()+1);renderCalendar();});
