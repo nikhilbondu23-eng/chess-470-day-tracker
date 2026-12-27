@@ -312,8 +312,8 @@ $('pgnArchiveList').addEventListener('click',e=>{
 const SYNC_INTERVAL=180000,CHESSCOM_START=CHALLENGE_START;
 let syncTimer=null,syncRunning=false,syncBusy=false,syncNextAt=0;
 function syncLog(message){$('syncStatus').textContent=message;$('syncBadge').textContent=syncRunning?'Monitoring':'Stopped';$('syncBadge').className='tag'+(syncRunning?' good':'');}
-function pgnTag(pgn,name){const re=new RegExp('^\\\\['+name+'\\\\s+"([^"]*)"\\\\]','mi'),m=String(pgn||'').match(re);return m?m[1]:'';}
-function chessComDate(game,pgn){const u=pgnTag(pgn,'UTCDate')||pgnTag(pgn,'Date');if(/^\\d{4}\\.\\d{2}\\.\\d{2}$/.test(u))return u.replace(/\\./g,'-');if(game.end_time){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(game.end_time*1000));const v={};parts.forEach(x=>v[x.type]=x.value);return v.year+'-'+v.month+'-'+v.day;}return today();}
+function pgnTag(pgn,name){const line=String(pgn||'').split(/\r?\n/).find(x=>x.trim().startsWith('['+name+' '));if(!line)return'';const a=line.indexOf('"'),b=line.lastIndexOf('"');return a>=0&&b>a?line.slice(a+1,b):'';}
+function chessComDate(game,pgn){const u=pgnTag(pgn,'UTCDate')||pgnTag(pgn,'Date');if(u.length===10&&u[4]==='.'&&u[7]==='.')return u.replace(/\./g,'-');if(game.end_time){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(game.end_time*1000));const v={};parts.forEach(x=>v[x.type]=x.value);return v.year+'-'+v.month+'-'+v.day;}return today();}
 function chessComResult(game,username,pgn){const w=pgnTag(pgn,'White')||game.white?.username||'',b=pgnTag(pgn,'Black')||game.black?.username||'',r=pgnTag(pgn,'Result');if(w.toLowerCase()===username.toLowerCase()&&b.toLowerCase()!==username.toLowerCase()){if(r==='1-0')return'W';if(r==='0-1')return'L';if(r==='1/2-1/2')return'D';}if(b.toLowerCase()===username.toLowerCase()&&w.toLowerCase()!==username.toLowerCase()){if(r==='0-1')return'W';if(r==='1-0')return'L';if(r==='1/2-1/2')return'D';}return null;}
 function chessComFingerprint(game,pgn,username){const w=pgnTag(pgn,'White'),b=pgnTag(pgn,'Black'),r=pgnTag(pgn,'Result'),tc=pgnTag(pgn,'TimeControl')||game.time_control||'';return[chessComDate(game,pgn),w,b,r,tc].join('|').toLowerCase();}
 async function syncFetch(url){const response=await fetch(url,{headers:{Accept:'application/json'},cache:'no-store'});if(!response.ok)throw new Error('Chess.com API returned HTTP '+response.status);return response.json();}
@@ -323,14 +323,14 @@ async function syncChessCom(){
   const username=$('syncUsername').value.trim();if(!/^[a-zA-Z0-9_-]{2,25}$/.test(username))throw new Error('Enter a valid Chess.com username.');
   syncLog('Checking Chess.com public archives…');
   const archiveIndex=await syncFetch('https://api.chess.com/pub/player/'+encodeURIComponent(username)+'/games/archives');
-  const archives=(archiveIndex.archives||[]).filter(url=>{const m=url.match(/\\/(\\d{4})\\/(\\d{2})$/);return m&&(m[1]+'-'+m[2])>=CHESSCOM_START.slice(0,7);});
+  const archives=(archiveIndex.archives||[]).filter(url=>{const parts=url.split('/'),year=parts[parts.length-2],month=parts[parts.length-1];return year&&month&&(year+'-'+month)>=CHESSCOM_START.slice(0,7);});
   const existing=new Set(data.games.flatMap(g=>[g.chessComUrl,g.pgnFingerprint].filter(Boolean)));
   let added=0,checked=0;
   for(const archiveUrl of archives){
    const archive=await syncFetch(archiveUrl);
    for(const game of archive.games||[]){
     const tc=String(game.time_control||pgnTag(game.pgn,'TimeControl')||'');
-    if(!/^1800(?:\\+0)?$/.test(tc)||game.rules&&game.rules!=='chess')continue;
+    if((tc!=='1800'&&tc!=='1800+0')||game.rules&&game.rules!=='chess')continue;
     const date=chessComDate(game,game.pgn);if(date<CHESSCOM_START)continue;
     checked++;const result=chessComResult(game,username,game.pgn);if(!result)continue;
     const fingerprint=chessComFingerprint(game,game.pgn,username),url=game.url||'';
@@ -343,7 +343,7 @@ async function syncChessCom(){
   }
   // The public archive exposes the current Rapid rating, not a reliable post-game rating history.
   try{const stats=await syncFetch('https://api.chess.com/pub/player/'+encodeURIComponent(username)+'/stats');const current=stats.chess_rapid?.last?.rating;if(Number.isFinite(Number(current))&&current>0){data.liveRating=Number(current);data.liveRatingUpdated=new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'});}}catch(ratingError){console.warn('Could not refresh current Chess.com rating:',ratingError);}
-  if(added){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(storageError){throw new Error('Browser storage is full; export a backup and remove old PGN archives.');}}
+  try{localStorage.setItem(KEY,JSON.stringify(data));}catch(storageError){throw new Error('Browser storage is full; export a backup and remove old PGN archives.');}
   render();
   syncLog('Last checked '+new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+'. '+checked+' eligible 30+0 games examined; '+added+' new game(s) added. '+(data.liveRating?'Current Rapid rating: '+data.liveRating+'.':'Rating could not be refreshed.')+(syncRunning?' Next automatic check in 3 minutes.':''));
  }catch(error){syncLog('Sync failed: '+error.message+' You can still use PGN import.');}
