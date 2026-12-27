@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>30+0 Game Bridge</title>
+<style>
+:root{color-scheme:dark;font:15px/1.5 system-ui;background:#101720;color:#edf3f8}*{box-sizing:border-box}body{margin:0}main{max-width:850px;margin:36px auto;padding:0 18px 48px}h1{margin:0;font-size:34px}p{color:#aab8c5}.panel{background:#1a2633;border:1px solid #354657;border-radius:14px;padding:20px;margin:16px 0}h2{font-size:17px;margin:0 0 14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{display:block;color:#aab8c5;font-size:13px;margin-bottom:5px}input{width:100%;padding:11px;border-radius:8px;border:1px solid #405264;background:#101720;color:#fff;font:inherit}button{border:0;border-radius:9px;padding:11px 15px;background:#80c7a1;color:#102017;font-weight:700;cursor:pointer;margin:12px 8px 0 0}button.alt{background:#293949;color:#fff;border:1px solid #405264}button:disabled{opacity:.5}.status{font-weight:700}.log{background:#101720;border:1px solid #354657;border-radius:8px;padding:12px;max-height:260px;overflow:auto;white-space:pre-wrap;font:12px/1.6 ui-monospace,monospace}.muted{font-size:12px;color:#aab8c5}@media(max-width:600px){.grid{grid-template-columns:1fr}}
+</style></head><body><main>
+<h1>30+0 Game Bridge</h1><p>Chess.com public archive → Lichess Study · automatic import every 3 minutes</p>
+<section class="panel"><h2>Connection</h2><div class="grid">
+<div><label>Chess.com username</label><input id="user" value="blitz_griek2"></div>
+<div><label>Lichess Study ID</label><input id="study" value="701Jsp7O"></div>
+<div><label>Lichess API token (memory only)</label><input id="token" type="password" autocomplete="off" placeholder="Token with study:write (and study:read)"></div>
+<div><label>Import games played on/after</label><input id="since" type="date"></div>
+</div><p class="muted">No per-game confirmation: eligible 30+0 games are uploaded automatically. Token stays in this tab's memory and is cleared when stopped or closed.</p>
+<button id="start">Start monitoring</button><button id="stop" class="alt" disabled>Stop</button><button id="once" class="alt">Check now</button>
+</section>
+<section class="panel"><div class="status" id="status">Not monitoring</div><p id="counts">Found: 0 · Uploaded this session: 0 · Next check: —</p><p class="muted" id="last">No check yet.</p></section>
+<section class="panel"><h2>Activity log</h2><div class="log" id="log">Ready. Enter your Lichess token and start monitoring.</div></section>
+<p class="muted">Chess.com public archive data may be cached for up to 12 hours, so polling every 3 minutes cannot guarantee that a newly completed game appears within 3 minutes. Keep this tab open. This tool is independent and not affiliated with Chess.com or Lichess.</p>
+</main><script>
+(function(){
+"use strict";
+var poll=180000,token="",running=false,busy=false,timer=null,countdown=null,nextAt=0,uploaded=0;
+var $=function(id){return document.getElementById(id)};
+var today=function(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+$("since").value=today();
+function say(s){$("status").textContent=s}
+function log(s){var e=$("log");e.textContent="["+new Date().toLocaleTimeString()+"] "+s+"\n"+e.textContent}
+function key(){return "gameBridge.v1."+ $("user").value.trim().toLowerCase()+"."+ $("study").value.trim()}
+function history(){try{return JSON.parse(localStorage.getItem(key())||"[]")}catch(e){return []}}
+function save(a){localStorage.setItem(key(),JSON.stringify(Array.from(new Set(a)).slice(-10000)))}
+function tag(p,n){var r=new RegExp("^\\["+n+'\\s+"([^"]*)"\\]','mi'),m=p.match(r);return m?m[1]:""}
+function dateOf(g,p){var d=tag(p,"Date");if(/^\\d{4}\\.\\d{2}\\.\\d{2}$/.test(d))return d.replace(/\\./g,"-");return g.end_time?new Date(g.end_time*1000).toISOString().slice(0,10):""}
+function idOf(g,p){return g.url||tag(p,"Link")||[dateOf(g,p),tag(p,"White"),tag(p,"Black"),tag(p,"Result"),p.replace(/^\\[[^\\n]*\\]\\s*$/gm,"").replace(/\\s+/g," ").trim()].join("|")}
+async function getJson(url){var r=await fetch(url,{headers:{"Accept":"application/json"},cache:"no-store"});if(!r.ok)throw Error("Chess.com API HTTP "+r.status+" for "+url);return r.json()}
+async function games(){var u=$("user").value.trim(),since=$("since").value||today();if(!/^[a-zA-Z0-9_-]{2,25}$/.test(u))throw Error("Invalid Chess.com username.");
+var a=await getJson("https://api.chess.com/pub/player/"+encodeURIComponent(u)+"/games/archives"),months=(a.archives||[]).filter(function(x){var m=x.match(/\\/(\\d{4})\\/(\\d{2})$/);return m&&(m[1]+"-"+m[2])>=since.slice(0,7)}),out=[];
+for(var i=0;i<months.length;i++){var data=await getJson(months[i]);(data.games||[]).forEach(function(g){var tc=String(g.time_control||tag(g.pgn||"","TimeControl")||"");var d=dateOf(g,g.pgn||"");if(g.pgn&&/^1800(?:\\+0)?$/.test(tc)&&(!g.rules||g.rules==="chess")&&d>=since)out.push(g)})}
+return out}
+async function studyPgn(){var r=await fetch("https://lichess.org/api/study/"+encodeURIComponent($("study").value.trim())+".pgn",{headers:{"Authorization":"Bearer "+token,"Accept":"application/x-chess-pgn"}});if(!r.ok)throw Error("Lichess Study read failed (HTTP "+r.status+"). Check Study ID and token permissions.");return r.text()}
+async function upload(g){var p=g.pgn;if(g.url&&!tag(p,"Link")){var at=p.search(/\\n\\s*\\n/);p=at<0?'[Link "'+g.url+'"]\\n'+p:p.slice(0,at)+'\\n[Link "'+g.url+'"]'+p.slice(at)}
+var form=new URLSearchParams();form.set("pgn",p);form.set("name",dateOf(g,p)+" — "+(tag(p,"White")||"White")+" vs "+(tag(p,"Black")||"Black")+" (30+0)");
+var r=await fetch("https://lichess.org/api/study/"+encodeURIComponent($("study").value.trim())+"/import-pgn",{method:"POST",headers:{"Authorization":"Bearer "+token,"Content-Type":"application/x-www-form-urlencoded"},body:form});
+if(!r.ok)throw Error("Lichess import failed (HTTP "+r.status+"): "+(await r.text()).slice(0,180))}
+async function check(){if(busy)return;if(!token){say("Enter your Lichess token first.");return}busy=true;say("Checking Chess.com and Lichess…");try{
+var gs=await games(),existing=await studyPgn(),known=new Set(history());
+(existing.match(/^\\[Link "([^"]+)"\\]/gmi)||[]).forEach(function(x){var m=x.match(/^\\[Link "([^"]+)"\\]/i);if(m)known.add(m[1])});
+$("counts").textContent="Found: "+gs.length+" · Uploaded this session: "+uploaded+" · Next check: pending";
+var queue=gs.filter(function(g){return !known.has(idOf(g,g.pgn))&&!known.has(g.url||"")});
+if(!queue.length){say("Up to date — no new 30+0 games.");log("No new eligible games. "+gs.length+" qualifying game(s) checked.");}
+else{log(queue.length+" new game(s); uploading automatically.");for(var j=0;j<queue.length;j++){await upload(queue[j]);known.add(idOf(queue[j],queue[j].pgn));if(queue[j].url)known.add(queue[j].url);save(Array.from(known));uploaded++;log("Uploaded "+(queue[j].url||idOf(queue[j],queue[j].pgn)));}say("Upload complete: "+queue.length+" game(s).")}
+$("counts").textContent="Found: "+gs.length+" · Uploaded this session: "+uploaded+" · Next check: "+(running?"3:00":"—");$("last").textContent="Last check: "+new Date().toLocaleString();
+}catch(e){say("Check failed: "+e.message);log("ERROR: "+e.message)}finally{busy=false;if(running)schedule()}}
+function schedule(){clearTimeout(timer);nextAt=Date.now()+poll;timer=setTimeout(check,poll);clearInterval(countdown);countdown=setInterval(function(){if(!running)return;var s=Math.max(0,Math.ceil((nextAt-Date.now())/1000));$("counts").textContent="Uploaded this session: "+uploaded+" · Next check: "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0")},500)}
+$("start").onclick=function(){token=$("token").value.trim();if(!token){say("Paste your Lichess token first.");return}if(!/^[a-zA-Z0-9]{8}$/.test($("study").value.trim())){say("Check the Lichess Study ID.");return}running=true;$("start").disabled=true;$("stop").disabled=false;$("user").disabled=$("study").disabled=$("since").disabled=$("token").disabled=true;log("Monitoring started. Automatic uploads enabled; interval 3 minutes.");check()};
+$("stop").onclick=function(){running=false;clearTimeout(timer);clearInterval(countdown);token="";$("token").value="";$("start").disabled=false;$("stop").disabled=true;$("user").disabled=$("study").disabled=$("since").disabled=$("token").disabled=false;say("Stopped. Token cleared from memory.");};
+$("once").onclick=function(){if(!token)token=$("token").value.trim();check()};
+window.addEventListener("beforeunload",function(){token=""});
+})();
+</script></body></html>
