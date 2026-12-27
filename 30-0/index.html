@@ -42,6 +42,15 @@ main{max-width:1120px;margin:auto;padding:30px 18px 60px}.top{display:flex;justi
  </div>
  <p class="note" id="dateGoalMessage">This countdown updates automatically while the tracker is open.</p>
 </section>
+<section class="panel" id="autoSync" style="margin:14px 0 22px;border-color:#327b62">
+ <div class="sectionhead"><div><div class="eyebrow" style="color:var(--green)">AUTOMATIC GAME SYNC</div><h2 style="margin:5px 0 2px">Chess.com 30+0 sync</h2><div class="muted">Automatically add finished 30+0 games to this tracker.</div></div><span class="tag" id="syncBadge">Not running</span></div>
+ <div class="formrow">
+  <label>Chess.com username<input id="syncUsername" value="blitz_griek2" autocomplete="off"></label>
+  <div class="actions" style="align-items:end"><button class="primary" id="syncStart" type="button">Start automatic sync</button><button id="syncStop" type="button" disabled>Stop</button><button id="syncNow" type="button">Sync now</button></div>
+ </div>
+ <p class="note" id="syncStatus" aria-live="polite">The tracker will check the public Chess.com archive immediately and then every 3 minutes. It imports only completed 30+0 games from 25 December 2026 onward. Your existing games, notes and PGN archive are preserved.</p>
+ <p class="note">The Chess.com public API may cache archives for up to 12 hours, so checking every 3 minutes does not guarantee immediate game visibility. Keep this tracker tab open. Current Chess.com Rapid rating is refreshed separately; historical post-game ratings are not supplied by the public archive.</p>
+</section>
 <section class="section panel" id="insurancePanel" style="border-color:#327b62">
  <div class="sectionhead"><div><div class="eyebrow" style="color:var(--green)">FLEXIBILITY RESERVE</div><h2 style="margin:5px 0 2px">Insurance bank</h2><div class="muted">A surplus above five games on one day can cover a shortfall on another.</div></div><span class="tag" id="insuranceStatus">Building reserve</span></div>
  <div class="insurance-grid">
@@ -185,7 +194,7 @@ function render(){
  renderPgnArchive();
  renderCalendar();
  const gs=sorted(),n=gs.length,w=gs.filter(g=>g.result==='W').length,l=gs.filter(g=>g.result==='L').length,d=gs.filter(g=>g.result==='D').length;
- const latest=[...gs].reverse().find(g=>g.rating!==null&&g.rating!==undefined&&g.rating!==''&&Number.isFinite(Number(g.rating))),score=n?((w+d/2)/n*100):0;
+ const manualLatest=[...gs].reverse().find(g=>g.rating!==null&&g.rating!==undefined&&g.rating!==''&&Number.isFinite(Number(g.rating))),latest=(Number.isFinite(Number(data.liveRating))&&data.liveRating!==null)?{rating:Number(data.liveRating),date:data.liveRatingUpdated||today(),live:true}:manualLatest,score=n?((w+d/2)/n*100):0;
  const goal=1000,remaining=Math.max(0,goal-n),progress=Math.min(100,n/goal*100),complete=remaining===0;
  $('gamesRemaining').textContent=remaining.toLocaleString('en-IN');
  $('gamesProgressText').textContent=Math.min(n,goal).toLocaleString('en-IN')+' / 1,000 completed';
@@ -196,7 +205,7 @@ function render(){
  $('games').textContent=n;
  $('wins').textContent=w;$('losses').textContent=l;$('draws').textContent=d;
  $('winRate').textContent=(n?w/n*100:0).toFixed(1)+'% of games';$('lossRate').textContent=(n?l/n*100:0).toFixed(1)+'% of games';$('drawRate').textContent=(n?d/n*100:0).toFixed(1)+'% of games';
- $('latestRating').textContent=latest?latest.rating:BASE;$('ratingDate').textContent=latest?'After game on '+latest.date:'Baseline · no rated games logged';
+ $('latestRating').textContent=latest?latest.rating:BASE;$('ratingDate').textContent=latest?(latest.live?'Current Chess.com Rapid rating · updated '+latest.date:'After game on '+latest.date):'Baseline · no rated games logged';
  const delta=latest?latest.rating-BASE:0;$('ratingDelta').textContent=(delta>0?'+':'')+delta;$('ratingDelta').style.color=delta>0?'var(--green)':delta<0?'var(--red)':'var(--text)';
  $('score').textContent=n?score.toFixed(1)+'%':'—';$('record').textContent=w+'–'+l+'–'+d;
  $('winBar').style.width=n?w/n*100+'%':'0';$('drawBar').style.width=n?d/n*100+'%':'0';$('lossBar').style.width=n?l/n*100+'%':'0';
@@ -298,6 +307,52 @@ $('pgnArchiveList').addEventListener('click',e=>{
  const del=e.target.closest('[data-pgn-delete]');
  if(del){const id=del.getAttribute('data-pgn-delete');if(!confirm('Delete this archived PGN file? Imported games will remain in Game history.'))return;data.pgnFiles=data.pgnFiles.filter(x=>x.id!==id);persist();renderPgnArchive();toast('Archive deleted; imported games retained.');}
 });
+
+
+const SYNC_INTERVAL=180000,CHESSCOM_START=CHALLENGE_START;
+let syncTimer=null,syncRunning=false,syncBusy=false,syncNextAt=0;
+function syncLog(message){$('syncStatus').textContent=message;$('syncBadge').textContent=syncRunning?'Monitoring':'Stopped';$('syncBadge').className='tag'+(syncRunning?' good':'');}
+function pgnTag(pgn,name){const re=new RegExp('^\\\\['+name+'\\\\s+"([^"]*)"\\\\]','mi'),m=String(pgn||'').match(re);return m?m[1]:'';}
+function chessComDate(game,pgn){const u=pgnTag(pgn,'UTCDate')||pgnTag(pgn,'Date');if(/^\\d{4}\\.\\d{2}\\.\\d{2}$/.test(u))return u.replace(/\\./g,'-');if(game.end_time){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(game.end_time*1000));const v={};parts.forEach(x=>v[x.type]=x.value);return v.year+'-'+v.month+'-'+v.day;}return today();}
+function chessComResult(game,username,pgn){const w=pgnTag(pgn,'White')||game.white?.username||'',b=pgnTag(pgn,'Black')||game.black?.username||'',r=pgnTag(pgn,'Result');if(w.toLowerCase()===username.toLowerCase()&&b.toLowerCase()!==username.toLowerCase()){if(r==='1-0')return'W';if(r==='0-1')return'L';if(r==='1/2-1/2')return'D';}if(b.toLowerCase()===username.toLowerCase()&&w.toLowerCase()!==username.toLowerCase()){if(r==='0-1')return'W';if(r==='1-0')return'L';if(r==='1/2-1/2')return'D';}return null;}
+function chessComFingerprint(game,pgn,username){const w=pgnTag(pgn,'White'),b=pgnTag(pgn,'Black'),r=pgnTag(pgn,'Result'),tc=pgnTag(pgn,'TimeControl')||game.time_control||'';return[chessComDate(game,pgn),w,b,r,tc].join('|').toLowerCase();}
+async function syncFetch(url){const response=await fetch(url,{headers:{Accept:'application/json'},cache:'no-store'});if(!response.ok)throw new Error('Chess.com API returned HTTP '+response.status);return response.json();}
+async function syncChessCom(){
+ if(syncBusy)return;syncBusy=true;$('syncNow').disabled=true;
+ try{
+  const username=$('syncUsername').value.trim();if(!/^[a-zA-Z0-9_-]{2,25}$/.test(username))throw new Error('Enter a valid Chess.com username.');
+  syncLog('Checking Chess.com public archives…');
+  const archiveIndex=await syncFetch('https://api.chess.com/pub/player/'+encodeURIComponent(username)+'/games/archives');
+  const archives=(archiveIndex.archives||[]).filter(url=>{const m=url.match(/\\/(\\d{4})\\/(\\d{2})$/);return m&&(m[1]+'-'+m[2])>=CHESSCOM_START.slice(0,7);});
+  const existing=new Set(data.games.flatMap(g=>[g.chessComUrl,g.pgnFingerprint].filter(Boolean)));
+  let added=0,checked=0;
+  for(const archiveUrl of archives){
+   const archive=await syncFetch(archiveUrl);
+   for(const game of archive.games||[]){
+    const tc=String(game.time_control||pgnTag(game.pgn,'TimeControl')||'');
+    if(!/^1800(?:\\+0)?$/.test(tc)||game.rules&&game.rules!=='chess')continue;
+    const date=chessComDate(game,game.pgn);if(date<CHESSCOM_START)continue;
+    checked++;const result=chessComResult(game,username,game.pgn);if(!result)continue;
+    const fingerprint=chessComFingerprint(game,game.pgn,username),url=game.url||'';
+    if(existing.has(fingerprint)||url&&existing.has(url))continue;
+    const white=pgnTag(game.pgn,'White')||game.white?.username||'White',black=pgnTag(game.pgn,'Black')||game.black?.username||'Black';
+    const opponent=white.toLowerCase()===username.toLowerCase()?black:white;
+    data.games.push({id:'chesscom-'+(url||fingerprint),date,result,rating:null,opponent,link:url,notes:'Automatically imported from Chess.com 30+0 archive.',createdAt:Date.now()+added,source:'chesscom-auto',chessComUrl:url,pgnFingerprint:fingerprint,white,black,timeControl:tc});
+    existing.add(fingerprint);if(url)existing.add(url);added++;
+   }
+  }
+  // The public archive exposes the current Rapid rating, not a reliable post-game rating history.
+  try{const stats=await syncFetch('https://api.chess.com/pub/player/'+encodeURIComponent(username)+'/stats');const current=stats.chess_rapid?.last?.rating;if(Number.isFinite(Number(current))&&current>0){data.liveRating=Number(current);data.liveRatingUpdated=new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'});}}catch(ratingError){console.warn('Could not refresh current Chess.com rating:',ratingError);}
+  if(added){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(storageError){throw new Error('Browser storage is full; export a backup and remove old PGN archives.');}}
+  render();
+  syncLog('Last checked '+new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+'. '+checked+' eligible 30+0 games examined; '+added+' new game(s) added. '+(data.liveRating?'Current Rapid rating: '+data.liveRating+'.':'Rating could not be refreshed.')+(syncRunning?' Next automatic check in 3 minutes.':''));
+ }catch(error){syncLog('Sync failed: '+error.message+' You can still use PGN import.');}
+ finally{$('syncNow').disabled=false;syncBusy=false;if(syncRunning)scheduleSync();}
+}
+function scheduleSync(){clearTimeout(syncTimer);syncNextAt=Date.now()+SYNC_INTERVAL;syncTimer=setTimeout(syncChessCom,SYNC_INTERVAL);}
+$('syncStart').addEventListener('click',()=>{if(syncRunning)return;syncRunning=true;$('syncStart').disabled=true;$('syncStop').disabled=false;$('syncUsername').disabled=true;syncChessCom();});
+$('syncStop').addEventListener('click',()=>{syncRunning=false;clearTimeout(syncTimer);$('syncStart').disabled=false;$('syncStop').disabled=true;$('syncUsername').disabled=false;syncLog('Automatic sync stopped. Your imported games remain saved.');});
+$('syncNow').addEventListener('click',syncChessCom);
 
 $('date').value=today();$('rating').value=BASE;
 $('gameForm').addEventListener('submit',e=>{e.preventDefault();const rating=Number($('rating').value),date=$('date').value,result=$('result').value,link=$('link').value.trim();if(!date||!Number.isInteger(rating)||rating<0||rating>5000){toast('Enter a valid date and whole-number rating.');return}if(link){try{const u=new URL(link);if(!['http:','https:'].includes(u.protocol))throw Error()}catch(e){toast('Enter a valid http or https game link.');return}}
